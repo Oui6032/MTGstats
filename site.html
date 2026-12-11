@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyseur de Deck Moxfield</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; background: #f9f9f9; color: #333; }
+        input { width: 100%; padding: 0.8rem; font-size: 1rem; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 1rem; box-sizing: border-box; }
+        button { background: #2ea44f; color: white; border: none; padding: 0.8rem 1.5rem; font-size: 1rem; border-radius: 6px; cursor: pointer; }
+        button:hover { background: #22863a; }
+        #result { margin-top: 2rem; background: white; padding: 1.5rem; border-radius: 8px; border: 1px solid #e1e4e8; white-space: pre-wrap; font-family: monospace; }
+        .error { color: #d73a49; }
+    </style>
+</head>
+<body>
+    <h1>🃏 Analyseur de Deck Moxfield</h1>
+    <p>Collez le lien de votre deck (ex: https://moxfield.com/decks/6zqiAVR9tn-hSkQiPvVRvw)</p>
+    <input type="text" id="deckUrl" placeholder="Lien Moxfield ici..." value="https://moxfield.com/decks/6zqiAVR9tn-hSkQiPvVRvw">
+    <button onclick="analyserDeck()">Analyser</button>
+    <div id="result">En attente...</div>
+
+    <script>
+        async function analyserDeck() {
+            const input = document.getElementById('deckUrl').value.trim();
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = 'Chargement...';
+            resultDiv.classList.remove('error');
+
+            // 1. Extraire l'ID du deck depuis l'URL
+            const match = input.match(/decks\/([a-zA-Z0-9_-]+)/);
+            if (!match) {
+                resultDiv.textContent = 'Erreur : Lien Moxfield invalide.';
+                resultDiv.classList.add('error');
+                return;
+            }
+            const deckId = match[1];
+            const apiUrl = `https://api2.moxfield.com/v3/decks/all/${deckId}`;
+
+            try {
+                // 2. Appeler l'API (le navigateur envoie automatiquement un User-Agent standard)
+                const response = await fetch(apiUrl);
+                
+                if (!response.ok) {
+                    throw new Error(`Erreur HTTP ${response.status} (le deck est-il public ?)`);
+                }
+
+                const data = await response.json();
+                
+                // 3. Effectuer les calculs (Exemple simple)
+                const mainboard = data.boards?.mainboard?.cards || {};
+                let totalCartes = 0;
+                const types = {};
+
+                for (const key in mainboard) {
+                    const entry = mainboard[key];
+                    const qty = entry.quantity || 1;
+                    totalCartes += qty;
+                    
+                    // On essaie de récupérer le type depuis les données (souvent dans card.type_line)
+                    const typeLine = entry.card?.type_line || 'Inconnu';
+                    // On ne garde que le premier mot (ex: "Creature" au lieu de "Creature — Human")
+                    const typePrincipal = typeLine.split(' — ')[0].split(' ')[0];
+                    types[typePrincipal] = (types[typePrincipal] || 0) + qty;
+                }
+
+                // 4. Afficher le résultat
+                let html = `<strong>Deck :</strong> ${data.name || 'Sans nom'}\n`;
+                html += `<strong>Format :</strong> ${data.format || 'Inconnu'}\n`;
+                html += `<strong>Total Mainboard :</strong> ${totalCartes} cartes\n\n`;
+                html += `<strong>Répartition par type principal :</strong>\n`;
+                for (const [type, count] of Object.entries(types).sort((a,b) => b[1] - a[1])) {
+                    html += `- ${type} : ${count}\n`;
+                }
+                
+                resultDiv.textContent = html;
+                // On utilise innerHTML pour les sauts de ligne, ou on peut remplacer par <br>
+                // Pour simplifier et garder le style "monospace", on utilise textContent avec \n
+                // Mais pour le gras, il faut innerHTML. On va mixer :
+                resultDiv.innerHTML = html.replace(/\n/g, '<br>');
+
+            } catch (error) {
+                console.error(error);
+                resultDiv.textContent = `Erreur : ${error.message}`;
+                resultDiv.classList.add('error');
+            }
+        }
+    </script>
+</body>
+</html>
