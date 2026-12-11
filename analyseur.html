@@ -326,9 +326,11 @@
             }
 
             let html = `<strong>Deck :</strong> ${data.name || 'Sans nom'}<br>`;
-            html += `<strong>Format :</strong> Duel Commander<br><br>`;
-            html += `<strong>Total Mainboard :</strong> ${totalCartes} cartes<br><br>`;
-
+            // Affiche le format renvoyé par Moxfield, avec une majuscule initiale pour faire plus propre
+            const formatAffiche = data.format 
+                ? data.format.charAt(0).toUpperCase() + data.format.slice(1) 
+                : 'Inconnu';
+            html += `<strong>Format :</strong> ${formatAffiche}<br><br>`;            html += `<strong>Total Mainboard :</strong> ${totalCartes} cartes<br><br>`;
             html += `<div class="type-editor">`;
             html += `<strong>Nombre de cartes par type :</strong>`;
             html += `<table>`;

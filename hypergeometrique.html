@@ -81,7 +81,7 @@
     <p>Définissez les catégories de votre deck et les contraintes sur le tirage.</p>
 
     <div class="row-inputs">
-        <label>Taille du deck : <input type="number" id="deckSize" min="1" value="60" oninput="calculer()"></label>
+        <label>Taille du deck : <input type="number" id="deckSize" min="1" value="99" oninput="calculer()"></label>
         <label>Cartes tirées : <input type="number" id="drawSize" min="1" value="7" oninput="calculer()"></label>
     </div>
 
@@ -96,9 +96,9 @@
     <div id="result">En attente...</div>
 
     <script>
+        // Valeurs initiales : une seule catégorie "Terrains", quantité 41, min 2, max 5
         let categories = [
-            { nom: 'Terrains', quantite: 24, min: 2, max: 4 },
-            { nom: 'Créatures', quantite: 20, min: 1, max: 7 }
+            { nom: 'Terrains', quantite: 41, min: 2, max: 5 }
         ];
 
         function afficherCategories() {
@@ -203,7 +203,6 @@
                 if (valide) probaContraintes += proba;
             });
 
-            // Affichage arrondi à 1 chiffre après la virgule
             let html = `<div class="big-number">Probabilité : ${(probaContraintes * 100).toFixed(1)} %</div>`;
             html += `<p style="margin-top: 0.5rem; color: #666;">(vérification : somme des probabilités de tous les tirages = ${(probaTotale * 100).toFixed(1)} %)</p>`;
 

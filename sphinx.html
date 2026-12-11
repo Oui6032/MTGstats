@@ -19,24 +19,53 @@
         .info { font-size: 0.9rem; color: #666; margin-top: 1rem; font-style: italic; }
         .verification { font-size: 0.9rem; color: #0366d6; margin-bottom: 1rem; font-weight: bold; }
         
-        /* Logo (non cliquable) */
+        /* Bouton retour */
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: white;
+            border: 1px solid #d1d5da;
+            color: #333;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+        .back-btn:hover { background: #f0f0f0; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .back-btn svg { width: 1em; height: 1em; }
+
+        /* Logo cliquable */
         h1 { display: flex; align-items: center; gap: 0.75rem; }
-        .mana-logo {
+        .mana-logo-link {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             width: 2em;
             height: 2em;
             flex-shrink: 0;
+            text-decoration: none;
+            transition: transform 0.2s;
         }
-        .mana-logo img { width: 100%; height: 100%; object-fit: contain; }
+        .mana-logo-link:hover { transform: scale(1.1); }
+        .mana-logo-link img { width: 100%; height: 100%; object-fit: contain; }
     </style>
 </head>
 <body>
+    <a class="back-btn" href="index.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Retour à l'accueil
+    </a>
+
     <h1>
-        <span class="mana-logo">
+        <a class="mana-logo-link" href="index.html" title="Retour à l'accueil">
             <img src="logo.png" alt="Logo Magic">
-        </span>
+        </a>
         Probabilité Sphinx's Approach
     </h1>
 
@@ -168,7 +197,7 @@
             function probaViderDeck(s, w, a, sMain) {
                 const cartesDispo = s + a + w;
                 
-                // Condition de victoire : il reste moins de 4 cartes, on considère le deck vidé
+                // Condition de victoire : il reste moins de 4 cartes, on ne pioche plus, le deck est "vidé"
                 if (cartesDispo < 4) return 1.0;
                 
                 if (sMain < 2) return 0.0;
@@ -213,7 +242,7 @@
             html += `<p>Probabilité de piocher les <strong>${W} wincons</strong> restantes avant de ne plus avoir 2 Sphinx's Approach à défausser.</p>`;
             
             html += `<div class="big-number-secondary">${(probaDeck * 100).toFixed(1)} %</div>`;
-            html += `<p>Probabilité de <strong>vider entièrement la bibliothèque</strong> (continuer à cycler jusqu'à ce qu'il reste moins de 4 cartes).</p>`;
+            html += `<p>Probabilité de <strong>vider entièrement la bibliothèque</strong> (continuer de piocher jusqu'à ce qu'il reste moins de 4 cartes).</p>`;
             
             html += `<table>`;
             html += `<tr><th>Paramètre</th><th>Valeur</th></tr>`;
