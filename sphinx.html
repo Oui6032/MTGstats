@@ -14,58 +14,30 @@
         th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
         th { background: #f0f0f0; }
         .big-number { font-size: 1.6rem; font-weight: bold; margin-bottom: 0.5rem; color: #2ea44f; }
-        .big-number-secondary { font-size: 1.4rem; font-weight: bold; margin-bottom: 1rem; color: #0366d6; }
+        .big-number-secondary { font-size: 1.4rem; font-weight: bold; margin-bottom: 0.5rem; color: #0366d6; }
+        .big-number-tertiary { font-size: 1.3rem; font-weight: bold; margin-bottom: 1rem; color: #d94a4a; }
         .error { color: #d73a49; }
         .info { font-size: 0.9rem; color: #666; margin-top: 1rem; font-style: italic; }
         .verification { font-size: 0.9rem; color: #0366d6; margin-bottom: 1rem; font-weight: bold; }
         
-        /* Bouton retour */
-        .back-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            background: white;
-            border: 1px solid #d1d5da;
-            color: #333;
-            padding: 0.5rem 1rem;
-            border-radius: 6px;
-            text-decoration: none;
-            font-size: 0.95rem;
-            margin-bottom: 1.5rem;
-            transition: background 0.2s, box-shadow 0.2s;
-        }
-        .back-btn:hover { background: #f0f0f0; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .back-btn svg { width: 1em; height: 1em; }
-
-        /* Logo cliquable */
+        /* Logo (non cliquable) */
         h1 { display: flex; align-items: center; gap: 0.75rem; }
-        .mana-logo-link {
+        .mana-logo {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             width: 2em;
             height: 2em;
             flex-shrink: 0;
-            text-decoration: none;
-            transition: transform 0.2s;
         }
-        .mana-logo-link:hover { transform: scale(1.1); }
-        .mana-logo-link img { width: 100%; height: 100%; object-fit: contain; }
+        .mana-logo img { width: 100%; height: 100%; object-fit: contain; }
     </style>
 </head>
 <body>
-    <a class="back-btn" href="index.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
-        </svg>
-        Retour à l'accueil
-    </a>
-
     <h1>
-        <a class="mana-logo-link" href="index.html" title="Retour à l'accueil">
+        <span class="mana-logo">
             <img src="logo.png" alt="Logo Magic">
-        </a>
+        </span>
         Probabilité Sphinx's Approach
     </h1>
 
@@ -143,7 +115,12 @@
             }
             
             const N = S + A + W;
-            const verificationHtml = `<div class="verification">Bibliothèque restante : ${N} cartes (dont ${S} Sphinx's Approach, ${W} Wincons, ${A} autres)</div>`;
+            const verificationHtml = `<div class="verification">Bibliothèque restante : ${N} cartes (dont ${S} Sphinx's Approach, ${W} Wincons à piocher, ${A} autres)</div>`;
+
+            if (W === 0) {
+                resultDiv.innerHTML = verificationHtml + '<div class="big-number">100.0 %</div><p>Toutes les wincons sont déjà en main !</p>';
+                return;
+            }
 
             if (sMain < 2) {
                 resultDiv.innerHTML = verificationHtml + '<div class="big-number">0.0 %</div><p>Impossible : vous n\'avez pas 2 Sphinx\'s Approach en main pour lancer le premier cycle.</p>';
@@ -153,26 +130,39 @@
             const memoWin = new Map();
             const memoDeck = new Map();
 
+            // Retourne { proba, cartesRestantesMoyennes } (les cartes restantes sont pondérées par la proba)
             function probaGagner(s, w, a, sMain) {
-                if (w === 0) return 1.0;
-                if (sMain < 2) return 0.0;
+                if (w === 0) {
+                    // Victoire : il reste (s + a + w) cartes dans la bibliothèque
+                    return { proba: 1.0, cartesRestantes: s + a + w };
+                }
+                if (sMain < 2) return { proba: 0.0, cartesRestantes: 0.0 };
                 
                 const cartesDispo = s + a + w;
-                if (cartesDispo < 4) return 0.0;
+                if (cartesDispo === 0) return { proba: 0.0, cartesRestantes: 0.0 };
+                
+                // Règle de pioche : 4 cartes, ou tout ce qu'il reste si < 4 et sMain >= 2
+                let pioche;
+                if (cartesDispo >= 4) {
+                    pioche = 4;
+                } else {
+                    pioche = cartesDispo; // sMain >= 2 est garanti ici
+                }
                 
                 const cle = `${s},${w},${a},${sMain}`;
                 if (memoWin.has(cle)) return memoWin.get(cle);
                 
                 const sMainApresDefausse = sMain - 2;
-                let proba = 0;
+                let probaTotale = 0;
+                let cartesTotales = 0;
                 
-                for (let x = 0; x <= Math.min(s, 4); x++) {
-                    for (let y = 0; y <= Math.min(w, 4 - x); y++) {
-                        const z = 4 - x - y;
+                for (let x = 0; x <= Math.min(s, pioche); x++) {
+                    for (let y = 0; y <= Math.min(w, pioche - x); y++) {
+                        const z = pioche - x - y;
                         if (z < 0 || z > a) continue;
                         
                         const num = combinaison(s, x) * combinaison(w, y) * combinaison(a, z);
-                        const den = combinaison(cartesDispo, 4);
+                        const den = combinaison(cartesDispo, pioche);
                         const probaComb = num / den;
                         
                         if (probaComb === 0) continue;
@@ -183,21 +173,25 @@
                         const newSMain = sMainApresDefausse + x;
                         
                         if (newW === 0) {
-                            proba += probaComb;
+                            probaTotale += probaComb;
+                            cartesTotales += probaComb * (newS + newA + newW);
                         } else if (newSMain >= 2) {
-                            proba += probaComb * probaGagner(newS, newW, newA, newSMain);
+                            const sub = probaGagner(newS, newW, newA, newSMain);
+                            probaTotale += probaComb * sub.proba;
+                            cartesTotales += probaComb * sub.cartesRestantes;
                         }
                     }
                 }
                 
-                memoWin.set(cle, proba);
-                return proba;
+                const result = { proba: probaTotale, cartesRestantes: cartesTotales };
+                memoWin.set(cle, result);
+                return result;
             }
 
+            // Calcule la proba de vider le deck (on s'arrête à moins de 4 cartes)
             function probaViderDeck(s, w, a, sMain) {
                 const cartesDispo = s + a + w;
                 
-                // Condition de victoire : il reste moins de 4 cartes, on ne pioche plus, le deck est "vidé"
                 if (cartesDispo < 4) return 1.0;
                 
                 if (sMain < 2) return 0.0;
@@ -234,7 +228,15 @@
                 return proba;
             }
 
-            const probaWin = probaGagner(S, W, A, sMain);
+            const resultWin = probaGagner(S, W, A, sMain);
+            const probaWin = resultWin.proba;
+            
+            // Cartes restantes moyennes (conditionnel à la victoire)
+            const cartesRestantesMoy = probaWin > 0 ? resultWin.cartesRestantes / probaWin : 0;
+            
+            // Nombre moyen de cartes piochées = N - cartes restantes
+            const cartesPiochéesMoy = N - cartesRestantesMoy;
+            
             const probaDeck = probaViderDeck(S, W, A, sMain);
 
             let html = verificationHtml;
@@ -242,18 +244,22 @@
             html += `<p>Probabilité de piocher les <strong>${W} wincons</strong> restantes avant de ne plus avoir 2 Sphinx's Approach à défausser.</p>`;
             
             html += `<div class="big-number-secondary">${(probaDeck * 100).toFixed(1)} %</div>`;
-            html += `<p>Probabilité de <strong>vider entièrement la bibliothèque</strong> (continuer de piocher jusqu'à ce qu'il reste moins de 4 cartes).</p>`;
+            html += `<p>Probabilité de <strong>vider entièrement la bibliothèque</strong> (continuer à cycler jusqu'à ce qu'il reste moins de 4 cartes).</p>`;
+            
+            html += `<div class="big-number-tertiary">${cartesPiochéesMoy.toFixed(1)} cartes</div>`;
+            html += `<p>Nombre moyen de cartes piochées pour avoir nos <strong>3 conditions de victoire</strong> en main.</p>`;
             
             html += `<table>`;
             html += `<tr><th>Paramètre</th><th>Valeur</th></tr>`;
             html += `<tr><td>Sphinx's Approach restants (bibliothèque)</td><td>${S}</td></tr>`;
             html += `<tr><td>Autres cartes restantes (bibliothèque)</td><td>${A}</td></tr>`;
-            html += `<tr><td>Wincons restantes (bibliothèque)</td><td>${W}</td></tr>`;
+            html += `<tr><td>Wincons restantes à piocher (bibliothèque)</td><td>${W}</td></tr>`;
             html += `<tr><td>Sphinx's Approach en main</td><td>${sMain}</td></tr>`;
+            html += `<tr><td>Wincons déjà en main</td><td>${wMain}</td></tr>`;
             html += `<tr><td>Total bibliothèque</td><td>${N}</td></tr>`;
             html += `</table>`;
 
-            html += `<div class="info">Modèle exact : à chaque cycle, on défausse d'abord 2 Sphinx's Approach de la main, puis on pioche 4 cartes. On ne pioche pas s'il reste strictement moins de 4 cartes dans la bibliothèque. Pour la probabilité de vider le deck, on continue à cycler même si on a déjà toutes les wincons en main.</div>`;
+            html += `<div class="info">Modèle exact : à chaque cycle, on défausse d'abord 2 Sphinx's Approach de la main, puis on pioche 4 cartes. Si à la fin il reste moins de 4 cartes dans la bibliothèque et qu'on a encore au moins 2 Sphinx's Approach en main, on peut les défausser pour piocher ce qu'il reste. Pour la probabilité de vider le deck, on continue à cycler même si on a déjà toutes les wincons en main.</div>`;
 
             resultDiv.innerHTML = html;
         }
