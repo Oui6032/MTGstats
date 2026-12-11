@@ -25,6 +25,36 @@
         .add-btn:hover { background: #024ea4; }
         .big-number { font-size: 1.4rem; font-weight: bold; margin-bottom: 0.5rem; }
 
+        /* Style du spoiler "Guide" */
+        .guide-box {
+            background: white;
+            border: 1px solid #e1e4e8;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .guide-box summary {
+            cursor: pointer;
+            font-weight: bold;
+            color: #0366d6;
+            outline: none;
+        }
+        .guide-box summary:hover {
+            text-decoration: underline;
+        }
+        .guide-content {
+            margin-top: 1rem;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #444;
+        }
+        .guide-content ul {
+            padding-left: 1.5rem;
+        }
+        .guide-content li {
+            margin-bottom: 0.5rem;
+        }
+
         /* Bouton retour */
         .back-btn {
             display: inline-flex;
@@ -78,6 +108,20 @@
         Calculateur hypergéométrique multivarié
     </h1>
 
+    <!-- Spoiler Guide -->
+    <details class="guide-box">
+        <summary>Guide : Qu'est-ce que c'est et à quoi ça sert ?</summary>
+        <div class="guide-content">
+            <p>Ce calculateur utilise la <strong>loi hypergéométrique multivariée</strong> pour déterminer la probabilité de tirer une combinaison spécifique de cartes dans une main de départ (ou lors d'une pioche).</p>
+            <ul>
+                <li><strong>À quoi ça sert ?</strong> Par exemple, vous voulez savoir : <em>« Quelle est la chance d'avoir entre 2 et 4 terrains ET au moins 1 créature dans ma main de 7 cartes ? »</em></li>
+                <li><strong>Comment ça marche ?</strong> Vous définissez la taille de votre deck, le nombre de cartes que vous piochez, et vous créez des <strong>catégories</strong> (Terrains, Créatures, Ramp, etc.).</li>
+                <li><strong>Les contraintes :</strong> Pour chaque catégorie, vous définissez un <em>Minimum</em> et un <em>Maximum</em>. Le calculateur vous donnera la probabilité que <strong>toutes</strong> ces conditions soient respectées simultanément.</li>
+                <li><strong>Catégories disjointes :</strong> Chaque carte ne peut appartenir qu'à <strong>une seule</strong> catégorie. Par exemple, si vous créez une catégorie "Terrains" et une catégorie "Créatures", une carte comme "Dryad Arbor" (qui est à la fois un terrain et une créature) devra être classée dans l'une ou l'autre, mais pas dans les deux. Les cartes qui ne sont dans aucune catégorie sont automatiquement regroupées dans "Autres".</li>
+            </ul>
+        </div>
+    </details>
+
     <p>Définissez les catégories de votre deck et les contraintes sur le tirage.</p>
 
     <div class="row-inputs">
@@ -96,7 +140,6 @@
     <div id="result">En attente...</div>
 
     <script>
-        // Valeurs initiales : une seule catégorie "Terrains", quantité 41, min 2, max 5
         let categories = [
             { nom: 'Terrains', quantite: 41, min: 2, max: 5 }
         ];
