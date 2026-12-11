@@ -111,9 +111,7 @@
                 return;
             }
             const deckId = match[1];
-            const apiUrl = `https://api2.moxfield.com/v3/decks/all/${deckId}`;
-
-            const controller = new AbortController();
+            const apiUrl = `https://moxfield-proxy.oui6032.workers.dev/?deckId=${deckId}`;            const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 8000);
 
             try {
