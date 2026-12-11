@@ -26,6 +26,15 @@
         .type-editor { margin-top: 1rem; }
         .type-editor table { margin-top: 0.25rem; }
         .type-editor input { width: 70px; }
+        
+        /* Style spécifique pour la case en haut à gauche du tableau à double entrée */
+        .corner-cell {
+            background: #e0e0e0 !important;
+            font-weight: bold;
+            vertical-align: middle;
+            padding: 8px 12px;
+            border: 1px solid #999;
+        }
 
         /* Bouton retour */
         .back-btn {
@@ -80,10 +89,10 @@
         Analyseur de Deck Moxfield
     </h1>
 
-    <p>Collez le lien de votre deck (ex: https://moxfield.com/decks/6zqiAVR9tn-hSkQiPvVRvw)</p>
-    <input type="text" id="deckUrl" placeholder="Lien Moxfield ici..." value="https://moxfield.com/decks/6zqiAVR9tn-hSkQiPvVRvw">
+    <p>Collez le lien de votre deck Moxfield pour lancer l'analyse.</p>
+    <input type="text" id="deckUrl" placeholder="Lien Moxfield ici...">
     <button onclick="analyserDeck()">Analyser</button>
-    <div id="result">En attente...</div>
+    <div id="result">En attente de la decklist et du lancement de l'analyse...</div>
 
     <script>
         let deckStats = null;
@@ -319,11 +328,11 @@
             }
 
             let html = `<strong>Deck :</strong> ${data.name || 'Sans nom'}<br>`;
-            html += `<strong>Format :</strong> ${data.format || 'Inconnu'}<br><br>`;
+            html += `<strong>Format :</strong> Duel Commander<br><br>`;
             html += `<strong>Total Mainboard :</strong> ${totalCartes} cartes<br><br>`;
 
             html += `<div class="type-editor">`;
-            html += `<strong>Nombre de cartes par type (modifiable) :</strong>`;
+            html += `<strong>Nombre de cartes par type :</strong>`;
             html += `<table>`;
             html += `<tr><th>Type</th><th>Nombre</th></tr>`;
             typesRecherches.forEach(type => {
@@ -333,16 +342,9 @@
             html += `</table>`;
             html += `</div>`;
 
-            html += `<div class="table-title">Probabilité que la main gardée contienne k terrains (conditions [${minGarde}, ${maxGarde}]) :</div>`;
-            html += `<table>`;
-            html += `<tr><th>Terrains</th><th>Probabilité</th></tr>`;
-            tableauMainGardee.forEach(({ k, proba }) => {
-                html += `<tr><td>${k}</td><td>${(proba * 100).toFixed(1)} %</td></tr>`;
-            });
-            html += `</table>`;
-
+            // Champs Min/Max déplacés ici, juste avant le tableau
             html += `<div class="mulligan-controls">`;
-            html += `<span>Garder une main avec entre</span>`;
+            html += `<span>On garde une main entre</span>`;
             html += `<input type="number" id="mulliganMin" min="0" max="7" value="${minGarde}" onchange="afficherResultats('${isDraw ? 'draw' : 'play'}')">`;
             html += `<span>et</span>`;
             html += `<input type="number" id="mulliganMax" min="0" max="7" value="${maxGarde}" onchange="afficherResultats('${isDraw ? 'draw' : 'play'}')">`;
@@ -351,9 +353,17 @@
 
             html += `<div class="proba-valid">Probabilité qu'une main de 7 respecte ces conditions : <strong>${(mulliganProbs[0].probaValide * 100).toFixed(1)} %</strong></div>`;
 
+            html += `<div class="table-title">Probabilité que la main gardée contienne k terrains :</div>`;
+            html += `<table>`;
+            html += `<tr><th>Terrains</th><th>Probabilité</th></tr>`;
+            tableauMainGardee.forEach(({ k, proba }) => {
+                html += `<tr><td>${k}</td><td>${(proba * 100).toFixed(1)} %</td></tr>`;
+            });
+            html += `</table>`;
+
             html += `<div class="strategy">Stratégie de défausse : si la main contient plus de ${seuilTerrains} terrains, on remet des terrains en dessous (sans descendre sous ${seuilTerrains}) ; sinon on remet des non-terrains.</div>`;
 
-            html += `<div class="table-title">Probabilités de mulligan (règle de Londres, on garde forcément la 4e main) :</div>`;
+            html += `<div class="table-title">Probabilités de mulligan (on garde forcément la 4e main) :</div>`;
             html += `<table>`;
             html += `<tr><th>Main</th><th>Cartes gardées</th><th>P(garder cette main)</th></tr>`;
             mulliganProbs.forEach(({ m, keep, probaGarder }) => {
@@ -369,7 +379,7 @@
 
             html += `<div class="table-title">Probabilité d'avoir joué k terrains au tour t (deck de ${N} cartes, ${K} terrains, ${isDraw ? 'Draw' : 'Play'}) :</div>`;
             html += `<table>`;
-            html += `<tr><th>Terrains \\ Tours</th>`;
+            html += `<tr><th class="corner-cell">Terrains \\ Tours</th>`;
             for (let t = 1; t <= maxTours; t++) {
                 html += `<th>Tour ${t}</th>`;
             }
