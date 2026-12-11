@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculateur hypergéométrique multivarié</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; background: #f9f9f9; color: #333; }
+        input[type="text"], input[type="number"] { padding: 0.5rem; font-size: 0.95rem; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        input[type="number"] { width: 70px; }
+        button { background: #2ea44f; color: white; border: none; padding: 0.7rem 1.3rem; font-size: 1rem; border-radius: 6px; cursor: pointer; }
+        button:hover { background: #22863a; }
+        #result { margin-top: 2rem; background: white; padding: 1.5rem; border-radius: 8px; border: 1px solid #e1e4e8; font-family: monospace; }
+        table { border-collapse: collapse; margin-top: 0.5rem; width: 100%; }
+        th, td { border: 1px solid #ccc; padding: 4px 8px; }
+        th { background: #f0f0f0; }
+        td { text-align: center; }
+        .error { color: #d73a49; }
+        .row-inputs { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+        .category-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; }
+        .category-row input[type="text"] { width: 140px; }
+        .remove-btn { background: #d73a49; padding: 0.3rem 0.6rem; font-size: 0.9rem; }
+        .remove-btn:hover { background: #b03040; }
+        .add-btn { background: #0366d6; margin-top: 0.5rem; }
+        .add-btn:hover { background: #024ea4; }
+        .big-number { font-size: 1.4rem; font-weight: bold; margin-bottom: 0.5rem; }
+
+        /* Bouton retour */
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: white;
+            border: 1px solid #d1d5da;
+            color: #333;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+        .back-btn:hover {
+            background: #f0f0f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .back-btn svg { width: 1em; height: 1em; }
+
+        /* Logo cliquable */
+        h1 { display: flex; align-items: center; gap: 0.75rem; }
+        .mana-logo-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2em;
+            height: 2em;
+            flex-shrink: 0;
+            text-decoration: none;
+            transition: transform 0.2s;
+        }
+        .mana-logo-link:hover { transform: scale(1.1); }
+        .mana-logo-link img { width: 100%; height: 100%; object-fit: contain; }
+    </style>
+</head>
+<body>
+    <a class="back-btn" href="index.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Retour à l'accueil
+    </a>
+
+    <h1>
+        <a class="mana-logo-link" href="index.html" title="Retour à l'accueil">
+            <img src="logo.png" alt="Logo Magic">
+        </a>
+        Calculateur hypergéométrique multivarié
+    </h1>
+
+    <p>Définissez les catégories de votre deck et les contraintes sur le tirage.</p>
+
+    <div class="row-inputs">
+        <label>Taille du deck : <input type="number" id="deckSize" min="1" value="60" oninput="calculer()"></label>
+        <label>Cartes tirées : <input type="number" id="drawSize" min="1" value="7" oninput="calculer()"></label>
+    </div>
+
+    <h2>Catégories</h2>
+    <div id="categories"></div>
+    <button class="add-btn" onclick="ajouterCategorie()">+ Ajouter une catégorie</button>
+
+    <div style="margin-top: 1rem;">
+        <button onclick="calculer()">Calculer</button>
+    </div>
+
+    <div id="result">En attente...</div>
+
+    <script>
+        let categories = [
+            { nom: 'Terrains', quantite: 24, min: 2, max: 4 },
+            { nom: 'Créatures', quantite: 20, min: 1, max: 7 }
+        ];
+
+        function afficherCategories() {
+            const container = document.getElementById('categories');
+            container.innerHTML = '';
+            categories.forEach((cat, i) => {
+                const row = document.createElement('div');
+                row.className = 'category-row';
+                row.innerHTML = `
+                    <input type="text" value="${cat.nom}" placeholder="Nom" oninput="categories[${i}].nom = this.value; calculer()">
+                    <label>Quantité : <input type="number" min="0" value="${cat.quantite}" oninput="categories[${i}].quantite = parseInt(this.value) || 0; calculer()"></label>
+                    <label>Min : <input type="number" min="0" value="${cat.min}" oninput="categories[${i}].min = parseInt(this.value) || 0; calculer()"></label>
+                    <label>Max : <input type="number" min="0" value="${cat.max}" oninput="categories[${i}].max = parseInt(this.value) || 0; calculer()"></label>
+                    <button class="remove-btn" onclick="supprimerCategorie(${i})">✕</button>
+                `;
+                container.appendChild(row);
+            });
+            calculer();
+        }
+
+        function ajouterCategorie() {
+            categories.push({ nom: 'Catégorie', quantite: 10, min: 0, max: 7 });
+            afficherCategories();
+        }
+
+        function supprimerCategorie(i) {
+            categories.splice(i, 1);
+            afficherCategories();
+        }
+
+        function combinaison(n, k) {
+            if (k < 0 || k > n) return 0;
+            if (k === 0 || k === n) return 1;
+            let result = 1;
+            for (let i = 1; i <= k; i++) {
+                result = result * (n - k + i) / i;
+            }
+            return result;
+        }
+
+        function calculer() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.classList.remove('error');
+
+            const N = parseInt(document.getElementById('deckSize').value);
+            const n = parseInt(document.getElementById('drawSize').value);
+
+            if (isNaN(N) || isNaN(n) || N <= 0 || n <= 0 || n > N) {
+                resultDiv.innerHTML = '<span style="color: #666;">En attente de valeurs valides...</span>';
+                return;
+            }
+
+            const sommeQuantites = categories.reduce((s, c) => s + c.quantite, 0);
+            if (sommeQuantites > N) {
+                resultDiv.textContent = `Erreur : la somme des quantités (${sommeQuantites}) dépasse la taille du deck (${N}).`;
+                resultDiv.classList.add('error');
+                return;
+            }
+
+            const autres = N - sommeQuantites;
+            const tirages = [];
+
+            function rec(index, restant, current) {
+                if (index === categories.length) {
+                    if (restant <= autres) {
+                        tirages.push([...current, restant]);
+                    }
+                    return;
+                }
+                const cat = categories[index];
+                const maxIci = Math.min(cat.quantite, restant);
+                for (let x = 0; x <= maxIci; x++) {
+                    current.push(x);
+                    rec(index + 1, restant - x, current);
+                    current.pop();
+                }
+            }
+
+            rec(0, n, []);
+
+            let probaTotale = 0;
+            let probaContraintes = 0;
+            const denominateur = combinaison(N, n);
+
+            tirages.forEach(tirage => {
+                let proba = 1;
+                for (let i = 0; i < categories.length; i++) {
+                    proba *= combinaison(categories[i].quantite, tirage[i]);
+                }
+                proba *= combinaison(autres, tirage[tirage.length - 1]);
+                proba /= denominateur;
+
+                probaTotale += proba;
+
+                let valide = true;
+                for (let i = 0; i < categories.length; i++) {
+                    if (tirage[i] < categories[i].min || tirage[i] > categories[i].max) {
+                        valide = false;
+                        break;
+                    }
+                }
+                if (valide) probaContraintes += proba;
+            });
+
+            // Affichage arrondi à 1 chiffre après la virgule
+            let html = `<div class="big-number">Probabilité : ${(probaContraintes * 100).toFixed(1)} %</div>`;
+            html += `<p style="margin-top: 0.5rem; color: #666;">(vérification : somme des probabilités de tous les tirages = ${(probaTotale * 100).toFixed(1)} %)</p>`;
+
+            html += `<h3>Contraintes appliquées</h3>`;
+            html += `<table>`;
+            html += `<tr><th>Catégorie</th><th>Quantité dans le deck</th><th>Min</th><th>Max</th></tr>`;
+            categories.forEach(cat => {
+                html += `<tr><td>${cat.nom}</td><td>${cat.quantite}</td><td>${cat.min}</td><td>${cat.max}</td></tr>`;
+            });
+            html += `<tr><td><em>Autres</em></td><td>${autres}</td><td>—</td><td>—</td></tr>`;
+            html += `</table>`;
+
+            resultDiv.innerHTML = html;
+        }
+
+        afficherCategories();
+    </script>
+</body>
+</html>

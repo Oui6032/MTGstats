@@ -3,88 +3,99 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Analyseur de Deck Moxfield</title>
+    <title>Outils Magic</title>
     <style>
-        body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; background: #f9f9f9; color: #333; }
-        input { width: 100%; padding: 0.8rem; font-size: 1rem; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 1rem; box-sizing: border-box; }
-        button { background: #2ea44f; color: white; border: none; padding: 0.8rem 1.5rem; font-size: 1rem; border-radius: 6px; cursor: pointer; }
-        button:hover { background: #22863a; }
-        #result { margin-top: 2rem; background: white; padding: 1.5rem; border-radius: 8px; border: 1px solid #e1e4e8; white-space: pre-wrap; font-family: monospace; }
-        .error { color: #d73a49; }
+        body { 
+            font-family: system-ui, sans-serif; 
+            max-width: 900px; /* Un peu plus large pour 3 cartes */
+            margin: 3rem auto; 
+            padding: 0 1rem; 
+            background: #f9f9f9; 
+            color: #333; 
+        }
+        h1 { 
+            margin-bottom: 0.5rem; 
+            display: flex; 
+            align-items: center; 
+            gap: 0.75rem; 
+        }
+        p { 
+            color: #555; 
+            margin-bottom: 2rem; 
+        }
+        
+        /* Grille adaptable : 1 colonne sur mobile, 3 sur desktop */
+        .cards { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
+            gap: 1rem; 
+        }
+        
+        a.card { 
+            display: flex;
+            flex-direction: column;
+            background: white; 
+            border: 1px solid #e1e4e8; 
+            border-radius: 8px; 
+            padding: 1.5rem; 
+            text-decoration: none; 
+            color: inherit; 
+            transition: box-shadow 0.2s, transform 0.2s; 
+        }
+        a.card:hover { 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1); 
+            transform: translateY(-2px);
+        }
+        a.card h2 { 
+            margin: 0 0 0.5rem; 
+            font-size: 1.2rem; 
+            color: #2ea44f; /* Un peu de couleur pour les titres */
+        }
+        a.card p { 
+            margin: 0; 
+            font-size: 0.9rem; 
+            color: #666; 
+            flex-grow: 1; /* Pousse le contenu pour que les cartes aient la même hauteur */
+        }
+        
+        /* Logo */
+        .mana-logo {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2em;
+            height: 2em;
+            flex-shrink: 0;
+        }
+        .mana-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
     </style>
 </head>
 <body>
-    <h1>🃏 Analyseur de Deck Moxfield</h1>
-    <p>Collez le lien de votre deck (ex: https://moxfield.com/decks/6zqiAVR9tn-hSkQiPvVRvw)</p>
-    <input type="text" id="deckUrl" placeholder="Lien Moxfield ici..." value="https://moxfield.com/decks/6zqiAVR9tn-hSkQiPvVRvw">
-    <button onclick="analyserDeck()">Analyser</button>
-    <div id="result">En attente...</div>
-
-    <script>
-        async function analyserDeck() {
-            const input = document.getElementById('deckUrl').value.trim();
-            const resultDiv = document.getElementById('result');
-            resultDiv.textContent = 'Chargement...';
-            resultDiv.classList.remove('error');
-
-            // 1. Extraire l'ID du deck depuis l'URL
-            const match = input.match(/decks\/([a-zA-Z0-9_-]+)/);
-            if (!match) {
-                resultDiv.textContent = 'Erreur : Lien Moxfield invalide.';
-                resultDiv.classList.add('error');
-                return;
-            }
-            const deckId = match[1];
-            const apiUrl = `https://api2.moxfield.com/v3/decks/all/${deckId}`;
-
-            try {
-                // 2. Appeler l'API (le navigateur envoie automatiquement un User-Agent standard)
-                const response = await fetch(apiUrl);
-                
-                if (!response.ok) {
-                    throw new Error(`Erreur HTTP ${response.status} (le deck est-il public ?)`);
-                }
-
-                const data = await response.json();
-                
-                // 3. Effectuer les calculs (Exemple simple)
-                const mainboard = data.boards?.mainboard?.cards || {};
-                let totalCartes = 0;
-                const types = {};
-
-                for (const key in mainboard) {
-                    const entry = mainboard[key];
-                    const qty = entry.quantity || 1;
-                    totalCartes += qty;
-                    
-                    // On essaie de récupérer le type depuis les données (souvent dans card.type_line)
-                    const typeLine = entry.card?.type_line || 'Inconnu';
-                    // On ne garde que le premier mot (ex: "Creature" au lieu de "Creature — Human")
-                    const typePrincipal = typeLine.split(' — ')[0].split(' ')[0];
-                    types[typePrincipal] = (types[typePrincipal] || 0) + qty;
-                }
-
-                // 4. Afficher le résultat
-                let html = `<strong>Deck :</strong> ${data.name || 'Sans nom'}\n`;
-                html += `<strong>Format :</strong> ${data.format || 'Inconnu'}\n`;
-                html += `<strong>Total Mainboard :</strong> ${totalCartes} cartes\n\n`;
-                html += `<strong>Répartition par type principal :</strong>\n`;
-                for (const [type, count] of Object.entries(types).sort((a,b) => b[1] - a[1])) {
-                    html += `- ${type} : ${count}\n`;
-                }
-                
-                resultDiv.textContent = html;
-                // On utilise innerHTML pour les sauts de ligne, ou on peut remplacer par <br>
-                // Pour simplifier et garder le style "monospace", on utilise textContent avec \n
-                // Mais pour le gras, il faut innerHTML. On va mixer :
-                resultDiv.innerHTML = html.replace(/\n/g, '<br>');
-
-            } catch (error) {
-                console.error(error);
-                resultDiv.textContent = `Erreur : ${error.message}`;
-                resultDiv.classList.add('error');
-            }
-        }
-    </script>
+    <h1>
+        <span class="mana-logo">
+            <img src="logo.png" alt="Logo Magic 5 couleurs">
+        </span>
+        Outils Magic
+    </h1>
+    <p>Choisissez un outil :</p>
+    
+    <div class="cards">
+        <a class="card" href="analyseur.html">
+            <h2>Analyseur de deck Moxfield</h2>
+            <p>Extrait les données d'une decklist Moxfield, calcule les types, les probabilités de main, les mulligans et le tableau terrains × tours.</p>
+        </a>
+        <a class="card" href="hypergeometrique.html">
+            <h2>Calculateur hypergéométrique multivarié</h2>
+            <p>Calcule la probabilité de tirer des quantités dans plusieurs catégories (terrains, créatures, sorts, etc.) dans une main de n cartes.</p>
+        </a>
+        <a class="card" href="sphinx.html">
+            <h2>Probabilité Sphinx's Approach</h2>
+            <p>Calculez la probabilité exacte de piocher toutes vos wincons avant de ne plus avoir de cartes à défausser.</p>
+        </a>
+    </div>
 </body>
 </html>

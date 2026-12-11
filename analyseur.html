@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyseur de Deck Moxfield</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; background: #f9f9f9; color: #333; }
+        input[type="text"], input[type="number"] { padding: 0.6rem; font-size: 1rem; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        input[type="text"] { width: 100%; margin-bottom: 1rem; }
+        input[type="number"] { width: 80px; }
+        button { background: #2ea44f; color: white; border: none; padding: 0.8rem 1.5rem; font-size: 1rem; border-radius: 6px; cursor: pointer; }
+        button:hover { background: #22863a; }
+        #result { margin-top: 2rem; background: white; padding: 1.5rem; border-radius: 8px; border: 1px solid #e1e4e8; font-family: monospace; }
+        table { border-collapse: collapse; margin-top: 0.5rem; }
+        th, td { border: 1px solid #ccc; padding: 4px 8px; }
+        th { background: #f0f0f0; }
+        td { text-align: center; }
+        .error { color: #d73a49; }
+        .table-title { margin-top: 1.5rem; font-weight: bold; }
+        .role-selector { margin-top: 1.5rem; margin-bottom: 0.5rem; display: flex; gap: 0.5rem; align-items: center; }
+        .role-selector label { display: flex; align-items: center; gap: 0.25rem; cursor: pointer; }
+        .mulligan-controls { margin-top: 1.5rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+        .proba-valid { margin-top: 0.5rem; }
+        .strategy { margin-top: 0.5rem; font-style: italic; color: #555; }
+        .type-editor { margin-top: 1rem; }
+        .type-editor table { margin-top: 0.25rem; }
+        .type-editor input { width: 70px; }
+
+        /* Bouton retour */
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: white;
+            border: 1px solid #d1d5da;
+            color: #333;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+        .back-btn:hover {
+            background: #f0f0f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .back-btn svg { width: 1em; height: 1em; }
+
+        /* Logo cliquable dans le titre */
+        h1 { display: flex; align-items: center; gap: 0.75rem; }
+        .mana-logo-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2em;
+            height: 2em;
+            flex-shrink: 0;
+            text-decoration: none;
+            transition: transform 0.2s;
+        }
+        .mana-logo-link:hover { transform: scale(1.1); }
+        .mana-logo-link img { width: 100%; height: 100%; object-fit: contain; }
+    </style>
+</head>
+<body>
+    <a class="back-btn" href="index.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Retour à l'accueil
+    </a>
+
+    <h1>
+        <a class="mana-logo-link" href="index.html" title="Retour à l'accueil">
+            <img src="logo.png" alt="Logo Magic">
+        </a>
+        Analyseur de Deck Moxfield
+    </h1>
+
+    <p>Collez le lien de votre deck (ex: https://moxfield.com/decks/6zqiAVR9tn-hSkQiPvVRvw)</p>
+    <input type="text" id="deckUrl" placeholder="Lien Moxfield ici..." value="https://moxfield.com/decks/6zqiAVR9tn-hSkQiPvVRvw">
+    <button onclick="analyserDeck()">Analyser</button>
+    <div id="result">En attente...</div>
+
+    <script>
+        let deckStats = null;
+        let compteursModifies = null;
+
+        async function analyserDeck() {
+            const input = document.getElementById('deckUrl').value.trim();
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = 'Chargement...';
+            resultDiv.classList.remove('error');
+
+            const match = input.match(/decks\/([a-zA-Z0-9_-]+)/);
+            if (!match) {
+                resultDiv.textContent = 'Erreur : Lien Moxfield invalide.';
+                resultDiv.classList.add('error');
+                return;
+            }
+            const deckId = match[1];
+            const apiUrl = `https://api2.moxfield.com/v3/decks/all/${deckId}`;
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+            try {
+                const response = await fetch(apiUrl, { signal: controller.signal });
+                clearTimeout(timeoutId);
+
+                if (!response.ok) {
+                    throw new Error(`Erreur HTTP ${response.status} (le deck est-il public ?)`);
+                }
+
+                const data = await response.json();
+
+                const mainboard = data.boards?.mainboard?.cards || {};
+                const typesRecherches = ['Battle', 'Planeswalker', 'Creature', 'Sorcery', 'Instant', 'Artifact', 'Enchantment', 'Land'];
+                const compteurs = {};
+                typesRecherches.forEach(t => compteurs[t] = 0);
+
+                let totalCartes = 0;
+
+                for (const key in mainboard) {
+                    const entry = mainboard[key];
+                    const qty = entry.quantity || 1;
+                    totalCartes += qty;
+
+                    const typeLine = entry.card?.type_line || '';
+
+                    typesRecherches.forEach(type => {
+                        const regex = new RegExp(`\\b${type}\\b`, 'i');
+                        if (regex.test(typeLine)) {
+                            compteurs[type] += qty;
+                        }
+                    });
+                }
+
+                deckStats = { compteurs, totalCartes, typesRecherches, data };
+                compteursModifies = { ...compteurs };
+                afficherResultats('play');
+
+            } catch (error) {
+                clearTimeout(timeoutId);
+                console.error('Erreur détaillée :', error);
+
+                if (error.name === 'AbortError') {
+                    resultDiv.textContent = `Erreur : Délai dépassé (8s). La requête vers Moxfield n'a pas abouti.\nCela suggère un blocage CORS ou réseau.`;
+                } else if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+                    resultDiv.textContent = `Erreur : Impossible de joindre l'API Moxfield.\nCela est probablement dû à une restriction CORS depuis votre navigateur.`;
+                } else {
+                    resultDiv.textContent = `Erreur : ${error.message}`;
+                }
+                resultDiv.classList.add('error');
+            }
+        }
+
+        function afficherResultats(role) {
+            if (!deckStats) return;
+            const { compteurs, totalCartes, typesRecherches, data } = deckStats;
+            const resultDiv = document.getElementById('result');
+            const isDraw = role === 'draw';
+
+            function combinaison(n, k) {
+                if (k < 0 || k > n) return 0;
+                if (k === 0 || k === n) return 1;
+                let result = 1;
+                for (let i = 1; i <= k; i++) {
+                    result = result * (n - k + i) / i;
+                }
+                return result;
+            }
+
+            const compteursActuels = compteursModifies || compteurs;
+            const N = totalCartes;
+            const K = compteursActuels['Land'];
+
+            const minInput = document.getElementById('mulliganMin');
+            const maxInput = document.getElementById('mulliganMax');
+            const minGarde = minInput ? parseInt(minInput.value) : 2;
+            const maxGarde = maxInput ? parseInt(maxInput.value) : 5;
+
+            const seuilTerrains = 3;
+
+            function terrainsGardes(x, remises, keep) {
+                let g;
+                if (x > seuilTerrains) {
+                    const terrainsARemettre = Math.min(remises, x - seuilTerrains);
+                    g = x - terrainsARemettre;
+                } else {
+                    g = x;
+                }
+                return Math.min(g, keep);
+            }
+
+            const mulliganProbs = [];
+            const distConds = [];
+            let probaToutRejete = 1;
+
+            for (let m = 1; m <= 4; m++) {
+                const keep = 8 - m;
+                const remises = m - 1;
+
+                const distBrute = {};
+                for (let x = 0; x <= 7; x++) {
+                    const probaX = combinaison(K, x) * combinaison(N - K, 7 - x) / combinaison(N, 7);
+                    if (probaX === 0) continue;
+                    const g = terrainsGardes(x, remises, keep);
+                    distBrute[g] = (distBrute[g] || 0) + probaX;
+                }
+
+                let probaValide, distCond;
+
+                if (m < 4) {
+                    probaValide = 0;
+                    const distValide = {};
+                    for (const gStr in distBrute) {
+                        const g = parseInt(gStr);
+                        if (g >= minGarde && g <= maxGarde) {
+                            probaValide += distBrute[gStr];
+                            distValide[gStr] = distBrute[gStr];
+                        }
+                    }
+                    distCond = {};
+                    if (probaValide > 0) {
+                        for (const gStr in distValide) {
+                            distCond[gStr] = distValide[gStr] / probaValide;
+                        }
+                    }
+                } else {
+                    let somme = 0;
+                    for (const gStr in distBrute) somme += distBrute[gStr];
+                    distCond = {};
+                    for (const gStr in distBrute) {
+                        distCond[gStr] = distBrute[gStr] / somme;
+                    }
+                    probaValide = 0;
+                    for (const gStr in distBrute) {
+                        const g = parseInt(gStr);
+                        if (g >= minGarde && g <= maxGarde) probaValide += distBrute[gStr];
+                    }
+                }
+
+                let probaGarder;
+                if (m < 4) {
+                    probaGarder = probaToutRejete * probaValide;
+                    probaToutRejete *= (1 - probaValide);
+                } else {
+                    probaGarder = probaToutRejete;
+                }
+
+                mulliganProbs.push({ m, keep, probaGarder, probaValide });
+                distConds.push(distCond);
+            }
+
+            const distFinale = {};
+            for (let m = 1; m <= 4; m++) {
+                const probaGarder = mulliganProbs[m - 1].probaGarder;
+                const distCond = distConds[m - 1];
+                for (const gStr in distCond) {
+                    distFinale[gStr] = (distFinale[gStr] || 0) + probaGarder * distCond[gStr];
+                }
+            }
+            const tableauMainGardee = [];
+            for (let k = 0; k <= 7; k++) {
+                tableauMainGardee.push({ k, proba: distFinale[k] || 0 });
+            }
+
+            const maxTerrains = 8;
+            const maxTours = 8;
+            const tableauDouble = [];
+
+            for (let k = 1; k <= maxTerrains; k++) {
+                const ligne = [];
+                for (let t = 1; t <= maxTours; t++) {
+                    if (k > t) {
+                        ligne.push(null);
+                        continue;
+                    }
+
+                    let probaMoyenne = 0;
+
+                    for (let m = 1; m <= 4; m++) {
+                        const keep = 8 - m;
+                        const probaGarder = mulliganProbs[m - 1].probaGarder;
+                        if (probaGarder === 0) continue;
+
+                        const distCond = distConds[m - 1];
+                        const nPioches = isDraw ? t : (t - 1);
+
+                        for (const gStr in distCond) {
+                            const g = parseInt(gStr);
+                            const probaG = distCond[gStr];
+
+                            const seuil = k - g;
+                            let probaY;
+                            if (seuil <= 0) {
+                                probaY = 1;
+                            } else {
+                                let probaYMoins = 0;
+                                for (let y = 0; y <= Math.min(seuil - 1, nPioches); y++) {
+                                    const num = combinaison(K - g, y) * combinaison((N - keep) - (K - g), nPioches - y);
+                                    const den = combinaison(N - keep, nPioches);
+                                    if (den > 0) probaYMoins += num / den;
+                                }
+                                probaY = 1 - probaYMoins;
+                            }
+
+                            probaMoyenne += probaGarder * probaG * probaY;
+                        }
+                    }
+
+                    ligne.push(probaMoyenne);
+                }
+                tableauDouble.push({ terrains: k, probas: ligne });
+            }
+
+            let html = `<strong>Deck :</strong> ${data.name || 'Sans nom'}<br>`;
+            html += `<strong>Format :</strong> ${data.format || 'Inconnu'}<br><br>`;
+            html += `<strong>Total Mainboard :</strong> ${totalCartes} cartes<br><br>`;
+
+            html += `<div class="type-editor">`;
+            html += `<strong>Nombre de cartes par type (modifiable) :</strong>`;
+            html += `<table>`;
+            html += `<tr><th>Type</th><th>Nombre</th></tr>`;
+            typesRecherches.forEach(type => {
+                const val = compteursActuels[type] || 0;
+                html += `<tr><td>${type}</td><td><input type="number" min="0" max="${N}" value="${val}" onchange="modifierCompteur('${type}', this.value)"></td></tr>`;
+            });
+            html += `</table>`;
+            html += `</div>`;
+
+            html += `<div class="table-title">Probabilité que la main gardée contienne k terrains (conditions [${minGarde}, ${maxGarde}]) :</div>`;
+            html += `<table>`;
+            html += `<tr><th>Terrains</th><th>Probabilité</th></tr>`;
+            tableauMainGardee.forEach(({ k, proba }) => {
+                html += `<tr><td>${k}</td><td>${(proba * 100).toFixed(1)} %</td></tr>`;
+            });
+            html += `</table>`;
+
+            html += `<div class="mulligan-controls">`;
+            html += `<span>Garder une main avec entre</span>`;
+            html += `<input type="number" id="mulliganMin" min="0" max="7" value="${minGarde}" onchange="afficherResultats('${isDraw ? 'draw' : 'play'}')">`;
+            html += `<span>et</span>`;
+            html += `<input type="number" id="mulliganMax" min="0" max="7" value="${maxGarde}" onchange="afficherResultats('${isDraw ? 'draw' : 'play'}')">`;
+            html += `<span>terrains</span>`;
+            html += `</div>`;
+
+            html += `<div class="proba-valid">Probabilité qu'une main de 7 respecte ces conditions : <strong>${(mulliganProbs[0].probaValide * 100).toFixed(1)} %</strong></div>`;
+
+            html += `<div class="strategy">Stratégie de défausse : si la main contient plus de ${seuilTerrains} terrains, on remet des terrains en dessous (sans descendre sous ${seuilTerrains}) ; sinon on remet des non-terrains.</div>`;
+
+            html += `<div class="table-title">Probabilités de mulligan (règle de Londres, on garde forcément la 4e main) :</div>`;
+            html += `<table>`;
+            html += `<tr><th>Main</th><th>Cartes gardées</th><th>P(garder cette main)</th></tr>`;
+            mulliganProbs.forEach(({ m, keep, probaGarder }) => {
+                html += `<tr><td>${m}</td><td>${keep}</td><td>${(probaGarder * 100).toFixed(1)} %</td></tr>`;
+            });
+            html += `</table>`;
+
+            html += `<div class="role-selector">`;
+            html += `<span>Rôle :</span>`;
+            html += `<label><input type="radio" name="role" value="play" ${!isDraw ? 'checked' : ''} onchange="afficherResultats('play')"> Play</label>`;
+            html += `<label><input type="radio" name="role" value="draw" ${isDraw ? 'checked' : ''} onchange="afficherResultats('draw')"> Draw</label>`;
+            html += `</div>`;
+
+            html += `<div class="table-title">Probabilité d'avoir joué k terrains au tour t (deck de ${N} cartes, ${K} terrains, ${isDraw ? 'Draw' : 'Play'}) :</div>`;
+            html += `<table>`;
+            html += `<tr><th>Terrains \\ Tours</th>`;
+            for (let t = 1; t <= maxTours; t++) {
+                html += `<th>Tour ${t}</th>`;
+            }
+            html += `</tr>`;
+            tableauDouble.forEach(({ terrains, probas }) => {
+                html += `<tr><th>${terrains} terrains</th>`;
+                probas.forEach(p => {
+                    if (p === null) {
+                        html += `<td></td>`;
+                    } else {
+                        html += `<td>${(p * 100).toFixed(1)}</td>`;
+                    }
+                });
+                html += `</tr>`;
+            });
+            html += `</table>`;
+
+            resultDiv.innerHTML = html;
+        }
+
+        function modifierCompteur(type, valeur) {
+            if (!compteursModifies) return;
+            const val = parseInt(valeur);
+            if (isNaN(val) || val < 0) return;
+            compteursModifies[type] = val;
+            const role = document.querySelector('input[name="role"]:checked')?.value || 'play';
+            afficherResultats(role);
+        }
+    </script>
+</body>
+</html>
