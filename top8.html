@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculateur Top 8 - ID</title>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <style>
+        :root {
+            --bg: #f9f9f9; --card-bg: #ffffff; --text: #333;
+            --primary: #2ea44f; --primary-hover: #22863a; --danger: #d73a49;
+            --border: #e1e4e8; --selected: #d4edda; --warning: #d98c00;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 1rem; max-width: 800px; margin: 0 auto; }
+        h1, h2, h3 { text-align: center; }
+        h1 { font-size: 1.4rem; margin-bottom: 1rem; }
+        h2 { font-size: 1.1rem; margin-top: 1.5rem; margin-bottom: 0.8rem; text-align: left; }
+
+        .drop-zone { background: var(--card-bg); border: 2px dashed #ccc; border-radius: 12px; padding: 2rem 1rem; text-align: center; color: #666; margin-bottom: 1rem; cursor: pointer; transition: border-color 0.2s; }
+        .drop-zone.active { border-color: var(--primary); background: #e6ffe6; }
+        .drop-zone input { display: none; }
+        .drop-zone p { margin: 0.5rem 0 0; font-size: 0.9rem; }
+
+        .warning-banner { background: #ffeef0; border: 1px solid var(--danger); color: var(--danger); padding: 0.6rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-weight: bold; text-align: center; }
+
+        .player-list { display: flex; flex-direction: column; gap: 0.8rem; }
+        .player-card { background: var(--card-bg); border: 2px solid var(--border); border-radius: 10px; padding: 0.8rem; display: flex; flex-direction: column; gap: 0.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: border-color 0.2s, background 0.2s; }
+        .player-card.is-me { border-color: var(--primary); background: var(--selected); }
+        .player-card.is-opponent { border-color: var(--warning); background: #fff3cd; }
+        .player-card.missing { border-color: var(--danger); background: #ffeef0; }
+        .player-card .row { display: flex; gap: 0.5rem; align-items: center; }
+        .player-card input[type="text"] { flex: 1; padding: 0.5rem; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; }
+        .player-card .rank-badge { font-size: 0.8rem; color: #666; background: #f0f0f0; padding: 0.2rem 0.5rem; border-radius: 4px; }
+        .player-card .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; }
+        .player-card .stats label { display: flex; flex-direction: column; font-size: 0.75rem; color: #666; }
+        .player-card .stats input { padding: 0.4rem; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9rem; width: 100%; }
+        .player-card .actions { display: flex; gap: 0.5rem; margin-top: 0.2rem; }
+        .btn-action { background: transparent; border: 1px solid var(--border); color: #666; padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.8rem; cursor: pointer; flex: 1; text-align: center; }
+        .btn-action.active-me { background: var(--primary); color: white; border-color: var(--primary); }
+        .btn-action.active-opp { background: var(--warning); color: white; border-color: var(--warning); }
+        .remove-btn { background: none; border: 1px solid var(--border); color: var(--danger); border-radius: 6px; padding: 0.3rem 0.6rem; cursor: pointer; }
+
+        .btn { display: inline-block; background: var(--primary); color: white; border: none; padding: 0.8rem 1.2rem; border-radius: 8px; font-size: 1rem; cursor: pointer; text-align: center; width: 100%; margin-top: 0.5rem; }
+        .btn:hover { background: var(--primary-hover); }
+        .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+        .btn-outline:hover { background: #e6ffe6; }
+        .btn-debug { background: #6a737d; font-size: 0.8rem; padding: 0.4rem; margin-top: 0.5rem;}
+
+        .matchup-list { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
+        .matchup-item { display: flex; align-items: center; gap: 0.5rem; background: var(--card-bg); padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border); }
+        .matchup-item select { flex: 1; padding: 0.4rem; border: 1px solid #ccc; border-radius: 4px; }
+        .matchup-item .remove-btn { background: none; border: none; color: var(--danger); font-size: 1.2rem; cursor: pointer; }
+
+        #result { margin-top: 2rem; background: var(--card-bg); padding: 1.5rem; border-radius: 10px; border: 1px solid var(--border); }
+        .verdict { font-size: 1.8rem; font-weight: bold; text-align: center; margin: 1rem 0; }
+        .verdict.safe { color: var(--primary); }
+        .verdict.out { color: var(--danger); }
+        .verdict.bubble { color: var(--warning); }
+        .scenario-box { background: #f1f8ff; border-left: 4px solid #0366d6; padding: 1rem; margin-top: 1rem; font-size: 0.9rem; }
+        .scenario-box h4 { margin: 0 0 0.5rem 0; color: #0366d6; }
+        .scenario-box ul { padding-left: 1.2rem; margin: 0; }
+        .pairings-box { background: #fff8e1; border-left: 4px solid var(--warning); padding: 1rem; margin-top: 1rem; font-size: 0.9rem; }
+        .pairings-box h4 { margin: 0 0 0.5rem 0; color: var(--warning); }
+        .pairings-box ul { padding-left: 1.2rem; margin: 0; }
+        .solutions-box { background: #e6ffe6; border-left: 4px solid var(--primary); padding: 1rem; margin-top: 1rem; font-size: 0.9rem; }
+        .solutions-box h4 { margin: 0 0 0.5rem 0; color: var(--primary); }
+        .solutions-box ul { padding-left: 1.2rem; margin: 0; }
+        .winner { font-weight: bold; color: var(--primary); }
+        .draw-outcome { font-weight: bold; color: #0366d6; }
+        .info-note { font-size: 0.8rem; color: #666; font-style: italic; margin-top: 0.5rem; }
+
+        .loader { display: none; text-align: center; padding: 1rem; font-weight: bold; color: #0366d6; }
+        .status-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9rem; }
+        .status-table th, .status-table td { border: 1px solid var(--border); padding: 0.4rem; text-align: left; }
+        .status-table th { background: #f0f0f0; }
+        .status-safe { color: var(--primary); font-weight: bold; }
+        .status-bubble { color: var(--warning); font-weight: bold; }
+        .status-out { color: var(--danger); font-weight: bold; }
+
+        .toggle-btn { cursor: pointer; user-select: none; }
+        .hidden-section { display: none; }
+
+        .outcome-selector { display: flex; gap: 0.5rem; justify-content: center; margin: 1rem 0; }
+        .outcome-btn { flex: 1; padding: 0.6rem; border-radius: 6px; border: 1px solid var(--border); background: var(--card-bg); cursor: pointer; font-size: 0.9rem; }
+        .outcome-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+    </style>
+</head>
+<body>
+    <h1>Calculateur Top 8 (ID)</h1>
+
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <input type="file" id="fileInput" accept="image/*" multiple onchange="handleFiles(this.files)">
+        <div>📸 Appuyez pour scanner une ou plusieurs captures d'écran</div>
+        <p>(ou glissez-déposez des images ici)</p>
+    </div>
+    <div class="loader" id="loader">Analyse des images en cours...</div>
+
+    <div id="missingBanner" class="warning-banner" style="display:none;"></div>
+
+    <h2 class="toggle-btn" onclick="togglePlayers()">Joueurs (classés par rang) ▼</h2>
+    <div id="playersSection" class="hidden-section">
+        <p style="font-size: 0.85rem; color: #666; margin-top: 0;">Indique qui tu es et qui est ton adversaire pour cette dernière ronde.</p>
+        <div class="player-list" id="playerList">
+            <p style="color: #666; text-align: center;">Aucun joueur pour le moment.</p>
+        </div>
+        <button class="btn btn-outline" onclick="addPlayer()">+ Ajouter un joueur manuellement</button>
+    </div>
+
+    <h2>Affrontements passés (connus)</h2>
+    <p style="font-size: 0.85rem; color: #666; margin-top: 0;">Pour éviter que l'outil ne génère un duel qui a déjà eu lieu.</p>
+    <div class="matchup-list" id="matchupList"></div>
+    <button class="btn btn-outline" onclick="addMatchup()">+ Ajouter un affrontement passé</button>
+
+    <h2>Draws manuels (optionnel)</h2>
+    <p style="font-size: 0.85rem; color: #666; margin-top: 0;">Si certains joueurs font un ID entre eux à cette ronde, ajoute-les ici.</p>
+    <div class="matchup-list" id="drawList"></div>
+    <button class="btn btn-outline" onclick="addManualDraw()">+ Ajouter un draw manuel</button>
+
+    <button class="btn" style="margin-top: 1.5rem;" onclick="calculer()">Lancer le calcul (pour moi)</button>
+    <button class="btn btn-outline" onclick="calculerTous()">Analyser tous les joueurs (qui peut ID ?)</button>
+
+    <div id="result">
+        <p style="text-align: center; color: #666;">Remplissez les joueurs et lancez le calcul.</p>
+    </div>
+
+    <div id="debugContainer" style="display:none; margin-top: 2rem;">
+        <h3>Texte OCR brut (Débogage)</h3>
+        <textarea id="ocrText" style="width:100%; height:150px; font-family:monospace;"></textarea>
+    </div>
+
+    <script>
+        let players = [];
+        let nextId = 1;
+        let matchups = [];
+        let manualDraws = [];
+        let myPlayerId = null;
+        let opponentId = null;
+        let showAllInAnalysis = false;
+        let playersVisible = false;
+        let pairingsVisible = false;
+
+        function togglePlayers() {
+            playersVisible = !playersVisible;
+            document.getElementById('playersSection').style.display = playersVisible ? 'block' : 'none';
+        }
+
+        function togglePairings() {
+            pairingsVisible = !pairingsVisible;
+            document.querySelectorAll('.pairings-box').forEach(el => {
+                el.style.display = pairingsVisible ? 'block' : 'none';
+            });
+        }
+
+        function preprocessImage(file) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx.drawImage(img, 0, 0);
+
+                    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const data = imageData.data;
+
+                    for (let i = 0; i < data.length; i += 4) {
+                        const avg = 0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2];
+                        const contrast = 1.8;
+                        let v = ((avg - 128) * contrast) + 128;
+                        v = Math.max(0, Math.min(255, v));
+                        data[i] = v; data[i + 1] = v; data[i + 2] = v;
+                    }
+                    ctx.putImageData(imageData, 0, 0);
+                    canvas.toBlob(blob => resolve(blob), 'image/png');
+                };
+                img.onerror = reject;
+                img.src = URL.createObjectURL(file);
+            });
+        }
+
+        function renderPlayers() {
+            players.sort((a, b) => (a.rank || 9999) - (b.rank || 9999));
+            const container = document.getElementById('playerList');
+            if (players.length === 0) {
+                container.innerHTML = '<p style="color: #666; text-align: center;">Aucun joueur pour le moment.</p>';
+                return;
+            }
+            container.innerHTML = '';
+            players.forEach(p => {
+                const isMe = (p.id === myPlayerId);
+                const isOpponent = (p.id === opponentId);
+                let cardClass = 'player-card';
+                if (isMe) cardClass += ' is-me';
+                else if (isOpponent) cardClass += ' is-opponent';
+                if (p.missing) cardClass += ' missing';
+
+                const card = document.createElement('div');
+                card.className = cardClass;
+                card.innerHTML = `
+                    <div class="row">
+                        <span class="rank-badge">#${p.rank || '?'}</span>
+                        <input type="text" value="${p.nom}" onchange="updatePlayer(${p.id}, 'nom', this.value)" placeholder="Nom">
+                        <button class="remove-btn" onclick="removePlayer(${p.id})">✕</button>
+                    </div>
+                    <div class="stats">
+                        <label>Points <input type="number" min="0" value="${p.points}" onchange="updatePlayer(${p.id}, 'points', parseInt(this.value) || 0)"></label>
+                        <label>OMW % <input type="number" min="0" max="100" step="0.1" value="${p.omw}" onchange="updatePlayer(${p.id}, 'omw', parseFloat(this.value) || 0)"></label>
+                        <label>GW % <input type="number" min="0" max="100" step="0.1" value="${p.gw}" onchange="updatePlayer(${p.id}, 'gw', parseFloat(this.value) || 0)"></label>
+                    </div>
+                    <div class="actions">
+                        <button class="btn-action ${isMe ? 'active-me' : ''}" onclick="setMe(${p.id})">${isMe ? '✅ Moi' : 'Moi'}</button>
+                        <button class="btn-action ${isOpponent ? 'active-opp' : ''}" onclick="setOpponent(${p.id})">${isOpponent ? '🤝 Adversaire' : 'Adversaire'}</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            updateMissingBanner();
+        }
+
+        function updateMissingBanner() {
+            const banner = document.getElementById('missingBanner');
+            const missingRanks = players.filter(p => p.missing).map(p => p.rank).sort((a,b) => a-b);
+            if (missingRanks.length > 0) {
+                banner.style.display = 'block';
+                banner.textContent = `⚠️ Joueurs manquants (pré-remplis par interpolation) : rangs ${missingRanks.join(', ')}`;
+            } else {
+                banner.style.display = 'none';
+            }
+        }
+
+        function addPlayer() {
+            const maxRank = players.reduce((max, p) => Math.max(max, p.rank || 0), 0);
+            players.push({ id: nextId++, nom: 'Nouveau Joueur', points: 0, omw: 0, gw: 0, rank: maxRank + 1 });
+            renderPlayers(); renderMatchups(); renderManualDraws();
+        }
+        function removePlayer(id) { players = players.filter(p => p.id !== id); if (myPlayerId === id) myPlayerId = null; if (opponentId === id) opponentId = null; renderPlayers(); renderMatchups(); renderManualDraws(); }
+        function updatePlayer(id, field, value) { const p = players.find(p => p.id === id); if (p) { p[field] = value; if (p.missing) p.missing = false; } }
+        function setMe(id) { myPlayerId = (myPlayerId === id) ? null : id; if (opponentId === myPlayerId) opponentId = null; renderPlayers(); }
+        function setOpponent(id) { opponentId = (opponentId === id) ? null : id; if (opponentId === myPlayerId) myPlayerId = null; renderPlayers(); }
+
+        function renderMatchups() {
+            const container = document.getElementById('matchupList');
+            container.innerHTML = '';
+            matchups.forEach((m, i) => {
+                const div = document.createElement('div');
+                div.className = 'matchup-item';
+                const options = players.map(p => `<option value="${p.id}" ${p.id === m.joueurA ? 'selected' : ''}>${p.nom}</option>`).join('');
+                const optionsB = players.map(p => `<option value="${p.id}" ${p.id === m.joueurB ? 'selected' : ''}>${p.nom}</option>`).join('');
+                div.innerHTML = `<select onchange="updateMatchup(${i}, 'joueurA', parseInt(this.value))">${options}</select><span style="font-weight:bold;">vs</span><select onchange="updateMatchup(${i}, 'joueurB', parseInt(this.value))">${optionsB}</select><button class="remove-btn" onclick="removeMatchup(${i})">✕</button>`;
+                container.appendChild(div);
+            });
+        }
+        function addMatchup() { if (players.length < 2) return; matchups.push({ joueurA: players[0].id, joueurB: players[1].id }); renderMatchups(); }
+        function removeMatchup(index) { matchups.splice(index, 1); renderMatchups(); }
+        function updateMatchup(index, field, value) { matchups[index][field] = value; }
+
+        function renderManualDraws() {
+            const container = document.getElementById('drawList');
+            container.innerHTML = '';
+            manualDraws.forEach((m, i) => {
+                const div = document.createElement('div');
+                div.className = 'matchup-item';
+                const options = players.map(p => `<option value="${p.id}" ${p.id === m.joueurA ? 'selected' : ''}>${p.nom}</option>`).join('');
+                const optionsB = players.map(p => `<option value="${p.id}" ${p.id === m.joueurB ? 'selected' : ''}>${p.nom}</option>`).join('');
+                div.innerHTML = `<select onchange="updateDraw(${i}, 'joueurA', parseInt(this.value))">${options}</select><span style="font-weight:bold;">🤝</span><select onchange="updateDraw(${i}, 'joueurB', parseInt(this.value))">${optionsB}</select><button class="remove-btn" onclick="removeDraw(${i})">✕</button>`;
+                container.appendChild(div);
+            });
+        }
+        function addManualDraw() { if (players.length < 2) return; manualDraws.push({ joueurA: players[0].id, joueurB: players[1].id }); renderManualDraws(); }
+        function removeDraw(index) { manualDraws.splice(index, 1); renderManualDraws(); }
+        function updateDraw(index, field, value) { manualDraws[index][field] = value; }
+
+        async function handleFiles(files) {
+            if (!files || files.length === 0) return;
+            const loader = document.getElementById('loader');
+            const debugContainer = document.getElementById('debugContainer');
+            const ocrTextArea = document.getElementById('ocrText');
+            
+            loader.style.display = 'block';
+            debugContainer.style.display = 'none';
+            let allExtractedPlayers = [];
+            let allText = '';
+
+            for (let i = 0; i < files.length; i++) {
+                loader.textContent = `Prétraitement de l'image ${i+1}/${files.length}...`;
+                try {
+                    const processedBlob = await preprocessImage(files[i]);
+                    loader.textContent = `Analyse OCR de l'image ${i+1}/${files.length}...`;
+                    const result = await Tesseract.recognize(processedBlob, 'fra', { logger: m => {
+                        if (m.status === 'recognizing text') loader.textContent = `Image ${i+1}/${files.length} : ${Math.round(m.progress * 100)}%`;
+                    }});
+                    allText += `--- IMAGE ${i+1} ---\n${result.data.text}\n\n`;
+                    allExtractedPlayers = allExtractedPlayers.concat(parseOCR(result.data.text));
+                } catch (error) { console.error("Erreur OCR:", error); }
+            }
+            ocrTextArea.value = allText;
+            if (allExtractedPlayers.length > 0) addPlayersWithoutDuplicates(allExtractedPlayers);
+            else { alert("Aucun joueur détecté."); debugContainer.style.display = 'block'; }
+            loader.style.display = 'none';
+        }
+
+        function addPlayersWithoutDuplicates(newPlayers) {
+            let maxRankDetected = 0;
+            let detectedRanks = new Set();
+
+            newPlayers.forEach(np => {
+                if (np.rank) {
+                    detectedRanks.add(np.rank);
+                    if (np.rank > maxRankDetected) maxRankDetected = np.rank;
+                }
+
+                const existing = players.find(p => p.nom === np.nom || (p.nom.includes('...') && np.nom.startsWith(p.nom.replace('...', '').trim())));
+                if (!existing) {
+                    players.push({ id: nextId++, nom: np.nom, points: np.points, omw: np.omw, gw: np.gw, rank: np.rank });
+                } else {
+                    if (np.nom.length > existing.nom.length && !np.nom.includes('...')) existing.nom = np.nom;
+                    if (np.points > existing.points) existing.points = np.points;
+                    if (np.omw > existing.omw) existing.omw = np.omw;
+                }
+            });
+
+            const known = players.filter(p => p.rank && !p.missing).sort((a,b) => a.rank - b.rank);
+
+            function interpVals(rank) {
+                let prev = null, next = null;
+                for (let p of known) {
+                    if (p.rank < rank) prev = p;
+                    else if (p.rank > rank && !next) next = p;
+                }
+                let pts, omw;
+                if (prev && next) {
+                    pts = Math.round((prev.points + next.points) / 2);
+                    omw = (prev.omw + next.omw) / 2;
+                } else if (prev) {
+                    pts = prev.points; omw = prev.omw;
+                } else if (next) {
+                    pts = next.points; omw = next.omw;
+                } else {
+                    pts = 0; omw = 0;
+                }
+                return { pts, omw };
+            }
+
+            for (let r = 1; r <= maxRankDetected; r++) {
+                if (!detectedRanks.has(r) && !players.some(p => p.rank === r)) {
+                    const vals = interpVals(r);
+                    players.push({
+                        id: nextId++,
+                        nom: `⚠️ Joueur manquant (Rang ${r})`,
+                        points: vals.pts,
+                        omw: vals.omw,
+                        gw: 0,
+                        rank: r,
+                        missing: true
+                    });
+                }
+            }
+
+            renderPlayers(); renderMatchups(); renderManualDraws();
+            updateMissingBanner();
+        }
+
+        function parseOCR(text) {
+            const extracted = [];
+            text.split('\n').forEach(line => {
+                line = line.trim();
+                if (!line || line.length < 5) return;
+                if (line.includes('CLASSEMENT') || line.includes('NOM') || line.includes('POINTS') || line.includes('POURCE') || line.includes('MATCH')) return;
+
+                let match = line.match(/^(\d+)\s+(.+?)\s+(\d+)\s+(\d+-\d+-\d+)\s+([\d,]+)%/);
+                if (match) {
+                    extracted.push({ rank: parseInt(match[1]), nom: match[2].trim(), points: parseInt(match[3]), omw: parseFloat(match[5].replace(',', '.')), gw: 0 });
+                    return;
+                }
+                match = line.match(/^(\d+)\s+(.+?)\s+(\d+)\s+([\d,]+)%/);
+                if (match) {
+                    extracted.push({ rank: parseInt(match[1]), nom: match[2].trim(), points: parseInt(match[3]), omw: parseFloat(match[4].replace(',', '.')), gw: 0 });
+                    return;
+                }
+                match = line.match(/^(.+?)\s+(\d+)\s+(\d+-\d+-\d+)\s+([\d,]+)%/);
+                if (match) {
+                    extracted.push({ rank: null, nom: match[1].trim(), points: parseInt(match[2]), omw: parseFloat(match[4].replace(',', '.')), gw: 0 });
+                    return;
+                }
+                match = line.match(/^(.+?)\s+(\d+)\s+([\d,]+)%/);
+                if (match) {
+                    extracted.push({ rank: null, nom: match[1].trim(), points: parseInt(match[2]), omw: parseFloat(match[3].replace(',', '.')), gw: 0 });
+                }
+            });
+            return extracted;
+        }
+
+        const dropZone = document.getElementById('dropZone');
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('active'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('active'));
+        dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('active'); if (e.dataTransfer.files.length > 0) handleFiles(e.dataTransfer.files); });
+
+        // --------------------------------------------------------
+        // LOGIQUE DE CALCUL
+        // --------------------------------------------------------
+        function sortPlayers(a, b) {
+            if (b.points !== a.points) return b.points - a.points;
+            if (b.omw !== a.omw) return b.omw - a.omw;
+            if (b.gw !== a.gw) return b.gw - a.gw;
+            return a.nom.localeCompare(b.nom);
+        }
+
+        function hasPlayed(aId, bId) {
+            return matchups.some(m => (m.joueurA === aId && m.joueurB === bId) || (m.joueurA === bId && m.joueurB === aId));
+        }
+
+        function isManualDraw(aId, bId) {
+            return manualDraws.some(m => (m.joueurA === aId && m.joueurB === bId) || (m.joueurA === bId && m.joueurB === aId));
+        }
+
+        // Calcule le rang "pire cas" d'un joueur pour un résultat donné de son match
+        // issue = 'win' (+3), 'draw' (+1), 'loss' (+0)
+        // L'adversaire reçoit l'opposé : loss (0), draw (+1), win (+3)
+        function rankWorstForPlayerWithOutcome(meId, oppId, myOutcome) {
+            const me = players.find(p => p.id === meId);
+            const opp = players.find(p => p.id === oppId);
+            if (!me || !opp) return 999;
+
+            let sim = players.map(p => ({ ...p }));
+            let meS = sim.find(p => p.id === meId);
+            let oppS = sim.find(p => p.id === oppId);
+
+            if (myOutcome === 'win') { meS.points += 3; oppS.points += 0; }
+            else if (myOutcome === 'draw') { meS.points += 1; oppS.points += 1; }
+            else { meS.points += 0; oppS.points += 3; }
+
+            sim.forEach(p => {
+                if (p.id !== meId && p.id !== oppId) {
+                    p.points += 3;
+                }
+            });
+
+            sim.sort(sortPlayers);
+            return sim.findIndex(p => p.id === meId) + 1;
+        }
+
+        function getSafePlayers() {
+            let safe = new Set();
+            players.forEach(p => {
+                let opp = players.find(o => o.id !== p.id);
+                if (!opp) return;
+                const rank = rankWorstForPlayerWithOutcome(p.id, opp.id, 'draw');
+                if (rank <= 8) safe.add(p.id);
+            });
+            return safe;
+        }
+
+        function generatePairings(myId, oppId, safeIds) {
+            let playingPlayers = players.filter(p => p.id !== myId && p.id !== oppId);
+            let drawnPlayers = new Set();
+            manualDraws.forEach(d => { drawnPlayers.add(d.joueurA); drawnPlayers.add(d.joueurB); });
+
+            let safeActive = playingPlayers.filter(p => safeIds.has(p.id) && !drawnPlayers.has(p.id));
+            safeActive.forEach(p => drawnPlayers.add(p.id));
+
+            let activePlayers = playingPlayers.filter(p => !drawnPlayers.has(p.id)).sort(sortPlayers);
+            let pairings = [];
+            let usedIds = new Set();
+
+            for (let i = 0; i < activePlayers.length; i++) {
+                let p1 = activePlayers[i];
+                if (usedIds.has(p1.id)) continue;
+                let opponentIndex = -1;
+                for (let j = i + 1; j < activePlayers.length; j++) {
+                    let p2 = activePlayers[j];
+                    if (usedIds.has(p2.id)) continue;
+                    if (!hasPlayed(p1.id, p2.id) && !isManualDraw(p1.id, p2.id)) { opponentIndex = j; break; }
+                }
+                if (opponentIndex !== -1) {
+                    let p2 = activePlayers[opponentIndex];
+                    pairings.push({ p1_id: p1.id, p2_id: p2.id });
+                    usedIds.add(p1.id); usedIds.add(p2.id);
+                } else {
+                    for (let j = i + 1; j < activePlayers.length; j++) {
+                        if (!usedIds.has(activePlayers[j].id)) {
+                            let p2 = activePlayers[j];
+                            pairings.push({ p1_id: p1.id, p2_id: p2.id });
+                            usedIds.add(p1.id); usedIds.add(p2.id); break;
+                        }
+                    }
+                }
+            }
+            return { pairings, safeActive };
+        }
+
+        // Évalue un joueur pour une issue donnée (win, draw, loss)
+        function evalForPlayerWithOutcome(meId, oppId, myOutcome) {
+            const me = players.find(p => p.id === meId);
+            const opp = players.find(p => p.id === oppId);
+            if (!me || !opp) return { rankB: 999, simB: [], outcomesB: [], pairings: [], safeActive: [] };
+
+            let myPts = me.points;
+            let oppPts = opp.points;
+            if (myOutcome === 'win') { myPts += 3; oppPts += 0; }
+            else if (myOutcome === 'draw') { myPts += 1; oppPts += 1; }
+            else { myPts += 0; oppPts += 3; }
+
+            const safeIds = getSafePlayers();
+            const { pairings, safeActive } = generatePairings(meId, oppId, safeIds);
+
+            function baseSim() {
+                let sim = players.map(p => ({ ...p }));
+                manualDraws.forEach(d => {
+                    let pA = sim.find(p => p.id === d.joueurA);
+                    let pB = sim.find(p => p.id === d.joueurB);
+                    if (pA) pA.points += 1;
+                    if (pB) pB.points += 1;
+                });
+                safeActive.forEach(p => {
+                    let sp = sim.find(x => x.id === p.id);
+                    if (sp) sp.points += 1;
+                });
+                let meS = sim.find(p => p.id === meId);
+                let oppS = sim.find(p => p.id === oppId);
+                meS.points = myPts;
+                oppS.points = oppPts;
+                meS.omw = meS.omw * 0.95;
+                oppS.omw = oppS.omw * 0.95;
+                return sim;
+            }
+
+            let simB = baseSim();
+            let outcomesB = [];
+            pairings.forEach(pair => {
+                let p1 = simB.find(p => p.id === pair.p1_id);
+                let p2 = simB.find(p => p.id === pair.p2_id);
+                if (!p1 || !p2) return;
+
+                let options = [
+                    { type: 'win', winner: p1, loser: p2, pointsWinner: 3, pointsLoser: 0 },
+                    { type: 'win', winner: p2, loser: p1, pointsWinner: 3, pointsLoser: 0 },
+                    { type: 'draw', p1: p1, p2: p2, pointsP1: 1, pointsP2: 1 }
+                ];
+                let worstOption = null; let worstRank = -1;
+
+                options.forEach(opt => {
+                    if (opt.type === 'win') { opt.winner.points += opt.pointsWinner; opt.loser.points += opt.pointsLoser; }
+                    else { opt.p1.points += opt.pointsP1; opt.p2.points += opt.pointsP2; }
+
+                    let tempSim = simB.map(p => ({ ...p }));
+                    tempSim.sort(sortPlayers);
+                    let rank = tempSim.findIndex(p => p.id === meId) + 1;
+
+                    if (opt.type === 'win') { opt.winner.points -= opt.pointsWinner; opt.loser.points -= opt.pointsLoser; }
+                    else { opt.p1.points -= opt.pointsP1; opt.p2.points -= opt.pointsP2; }
+
+                    if (rank > worstRank) { worstRank = rank; worstOption = opt; }
+                });
+
+                if (worstOption.type === 'win') {
+                    worstOption.winner.points += 3;
+                    outcomesB.push({ type: 'win', winner: worstOption.winner.nom, loser: worstOption.loser.nom });
+                } else {
+                    worstOption.p1.points += 1;
+                    worstOption.p2.points += 1;
+                    outcomesB.push({ type: 'draw', p1: worstOption.p1.nom, p2: worstOption.p2.nom });
+                }
+            });
+            simB.sort(sortPlayers);
+            const rankB = simB.findIndex(p => p.id === meId) + 1;
+
+            return { rankB, simB, outcomesB, pairings, safeActive };
+        }
+
+        function findImpactfulMatches(meId, oppId, myOutcome) {
+            const me = players.find(p => p.id === meId);
+            const opp = players.find(p => p.id === oppId);
+            if (!me || !opp) return { baseRank: 999, impactful: [] };
+
+            let myPts = me.points;
+            let oppPts = opp.points;
+            if (myOutcome === 'win') { myPts += 3; oppPts += 0; }
+            else if (myOutcome === 'draw') { myPts += 1; oppPts += 1; }
+            else { myPts += 0; oppPts += 3; }
+
+            const safeIds = getSafePlayers();
+            const { pairings, safeActive } = generatePairings(meId, oppId, safeIds);
+
+            function computeSimWithOverrides(overrides) {
+                let sim = players.map(p => ({ ...p }));
+                manualDraws.forEach(d => {
+                    let pA = sim.find(p => p.id === d.joueurA);
+                    let pB = sim.find(p => p.id === d.joueurB);
+                    if (pA) pA.points += 1;
+                    if (pB) pB.points += 1;
+                });
+                safeActive.forEach(p => {
+                    let sp = sim.find(x => x.id === p.id);
+                    if (sp) sp.points += 1;
+                });
+                let meS = sim.find(p => p.id === meId);
+                let oppS = sim.find(p => p.id === oppId);
+                meS.points = myPts;
+                oppS.points = oppPts;
+                meS.omw = meS.omw * 0.95;
+                oppS.omw = oppS.omw * 0.95;
+
+                pairings.forEach(pair => {
+                    let p1 = sim.find(p => p.id === pair.p1_id);
+                    let p2 = sim.find(p => p.id === pair.p2_id);
+                    if (!p1 || !p2) return;
+
+                    const key = `${pair.p1_id}-${pair.p2_id}`;
+                    let issue = overrides[key];
+
+                    if (issue === undefined) {
+                        let options = [
+                            { type: 'win', winner: p1, loser: p2, pointsWinner: 3, pointsLoser: 0 },
+                            { type: 'win', winner: p2, loser: p1, pointsWinner: 3, pointsLoser: 0 },
+                            { type: 'draw', p1: p1, p2: p2, pointsP1: 1, pointsP2: 1 }
+                        ];
+                        let worstOption = null; let worstRank = -1;
+                        options.forEach(opt => {
+                            if (opt.type === 'win') { opt.winner.points += opt.pointsWinner; opt.loser.points += opt.pointsLoser; }
+                            else { opt.p1.points += opt.pointsP1; opt.p2.points += opt.pointsP2; }
+
+                            let tempSim = sim.map(p => ({ ...p }));
+                            tempSim.sort(sortPlayers);
+                            let rank = tempSim.findIndex(p => p.id === meId) + 1;
+
+                            if (opt.type === 'win') { opt.winner.points -= opt.pointsWinner; opt.loser.points -= opt.pointsLoser; }
+                            else { opt.p1.points -= opt.pointsP1; opt.p2.points -= opt.pointsP2; }
+
+                            if (rank > worstRank) { worstRank = rank; worstOption = opt; }
+                        });
+                        if (worstOption.type === 'win') worstOption.winner.points += 3;
+                        else { worstOption.p1.points += 1; worstOption.p2.points += 1; }
+                    } else {
+                        if (issue === 0) p1.points += 3;
+                        else if (issue === 1) p2.points += 3;
+                        else { p1.points += 1; p2.points += 1; }
+                    }
+                });
+
+                sim.sort(sortPlayers);
+                return sim.findIndex(p => p.id === meId) + 1;
+            }
+
+            const baseRank = computeSimWithOverrides({});
+            if (baseRank <= 8) return { baseRank, impactful: [] };
+
+            const impactful = [];
+            pairings.forEach(pair => {
+                let p1 = players.find(p => p.id === pair.p1_id);
+                let p2 = players.find(p => p.id === pair.p2_id);
+                if (!p1 || !p2) return;
+
+                let options = [
+                    { issue: 0, label: `${p1.nom} bat ${p2.nom}` },
+                    { issue: 1, label: `${p2.nom} bat ${p1.nom}` },
+                    { issue: 2, label: `Draw ${p1.nom} - ${p2.nom}` }
+                ];
+                let bestRank = baseRank;
+                let bestLabel = null;
+
+                options.forEach(opt => {
+                    let overrides = {};
+                    overrides[`${pair.p1_id}-${pair.p2_id}`] = opt.issue;
+                    let rank = computeSimWithOverrides(overrides);
+                    if (rank <= 8 && rank < bestRank) {
+                        bestRank = rank;
+                        bestLabel = opt.label;
+                    }
+                });
+
+                if (bestLabel) {
+                    impactful.push({ pair, label: bestLabel, bestRank });
+                }
+            });
+
+            return { baseRank, impactful };
+        }
+
+        let currentOutcome = 'draw'; // 'win', 'draw', 'loss'
+
+        function setOutcome(outcome) {
+            currentOutcome = outcome;
+            renderResultForOutcome();
+        }
+
+        function renderResultForOutcome() {
+            const resultDiv = document.getElementById('result');
+            if (myPlayerId === null) { resultDiv.innerHTML = '<p style="color:var(--danger); text-align:center; font-weight:bold;">Erreur : Indique qui tu es (bouton "Moi").</p>'; return; }
+            if (opponentId === null) { resultDiv.innerHTML = '<p style="color:var(--danger); text-align:center; font-weight:bold;">Erreur : Indique ton adversaire (bouton "Adversaire").</p>'; return; }
+            if (players.length < 8) { resultDiv.innerHTML = '<p style="color:var(--danger); text-align:center;">Il faut au moins 8 joueurs.</p>'; return; }
+
+            const res = evalForPlayerWithOutcome(myPlayerId, opponentId, currentOutcome);
+            const { baseRank, impactful } = findImpactfulMatches(myPlayerId, opponentId, currentOutcome);
+
+            let verdictClass, verdictText;
+            if (baseRank <= 8) { verdictClass = 'safe'; verdictText = '✅ Top 8 dans le pire cas'; }
+            else if (impactful.length > 0) { verdictClass = 'bubble'; verdictText = '⚠️ Dans la bulle (solutions possibles)'; }
+            else { verdictClass = 'out'; verdictText = '❌ Éliminé du Top 8'; }
+
+            function buildRankingHTML(ranking, title) {
+                let html = `<div class="scenario-box"><h4>${title}</h4><ul>`;
+                ranking.slice(0, 10).forEach((p, index) => {
+                    let isMe = (p.id === myPlayerId); let isOpp = (p.id === opponentId);
+                    let highlight = isMe ? 'font-weight:bold; color:var(--primary);' : (isOpp ? 'font-weight:bold; color:var(--warning);' : '');
+                    let label = isMe ? ' (Toi)' : (isOpp ? ' (Adversaire)' : '');
+                    html += `<li style="${highlight}">${index+1}. ${p.nom}${label} - ${p.points} pts (OMW: ${p.omw.toFixed(1)}%)</li>`;
+                });
+                html += `</ul></div>`;
+                return html;
+            }
+
+            function buildOutcomesHTML(outcomes, label) {
+                let html = `<div class="pairings-box" style="display:none;"><h4>${label}</h4><ul>`;
+                outcomes.forEach(o => {
+                    if (o.type === 'win') html += `<li><span class="winner">${o.winner}</span> bat ${o.loser}</li>`;
+                    else html += `<li><span class="draw-outcome">Draw</span> entre ${o.p1} et ${o.p2}</li>`;
+                });
+                html += `</ul></div>`;
+                return html;
+            }
+
+            function buildImpactfulHTML(impactful) {
+                if (impactful.length === 0) return '';
+                let html = `<div class="solutions-box"><h4>Solutions possibles (duels qui changent la donne)</h4><ul>`;
+                impactful.forEach(item => {
+                    html += `<li>Si <strong>${item.label}</strong> → rang ${item.bestRank} (Top 8)</li>`;
+                });
+                html += `</ul><p class="info-note">Seuls les duels dont le résultat peut vous faire passer en Top 8 sont listés.</p></div>`;
+                return html;
+            }
+
+            const outcomeLabels = { win: 'Victoire', draw: 'Draw (ID)', loss: 'Défaite' };
+            const myPts = players.find(p => p.id === myPlayerId).points + (currentOutcome === 'win' ? 3 : currentOutcome === 'draw' ? 1 : 0);
+
+            resultDiv.innerHTML = `
+                <div class="outcome-selector">
+                    <button class="outcome-btn ${currentOutcome === 'win' ? 'active' : ''}" onclick="setOutcome('win')">Victoire</button>
+                    <button class="outcome-btn ${currentOutcome === 'draw' ? 'active' : ''}" onclick="setOutcome('draw')">Draw (ID)</button>
+                    <button class="outcome-btn ${currentOutcome === 'loss' ? 'active' : ''}" onclick="setOutcome('loss')">Défaite</button>
+                </div>
+                <div class="verdict ${verdictClass}">${verdictText}</div>
+                <p style="text-align:center;">Avec une <strong>${outcomeLabels[currentOutcome]}</strong>, tu passes à <strong>${myPts} points</strong>.</p>
+                <p style="text-align:center; font-size:0.9rem; color:#666;">
+                    Classement estimé dans le pire cas : <strong>${baseRank}</strong>ème
+                </p>
+                ${buildRankingHTML(res.simB, "1. Classement dans le pire des cas")}
+                <button class="btn btn-outline" id="togglePairingsBtn" onclick="togglePairings()">Afficher/Masquer les appariements</button>
+                ${buildOutcomesHTML(res.outcomesB, "2. Appariements et pires résultats")}
+                ${baseRank > 8 ? buildImpactfulHTML(impactful) : ''}
+            `;
+
+            pairingsVisible = false;
+            document.querySelectorAll('.pairings-box').forEach(el => el.style.display = 'none');
+        }
+
+        function calculer() {
+            try {
+                if (myPlayerId === null) { document.getElementById('result').innerHTML = '<p style="color:var(--danger); text-align:center; font-weight:bold;">Erreur : Indique qui tu es (bouton "Moi").</p>'; return; }
+                if (opponentId === null) { document.getElementById('result').innerHTML = '<p style="color:var(--danger); text-align:center; font-weight:bold;">Erreur : Indique ton adversaire (bouton "Adversaire").</p>'; return; }
+                if (players.length < 8) { document.getElementById('result').innerHTML = '<p style="color:var(--danger); text-align:center;">Il faut au moins 8 joueurs.</p>'; return; }
+                renderResultForOutcome();
+            } catch (e) {
+                console.error(e);
+                document.getElementById('result').innerHTML = '<p style="color:red;">Erreur de calcul : ' + e.message + '</p>';
+            }
+        }
+
+        function calculerTous() {
+            try {
+                const resultDiv = document.getElementById('result');
+                if (players.length < 8) { resultDiv.innerHTML = '<p style="color:var(--danger); text-align:center;">Il faut au moins 8 joueurs.</p>'; return; }
+
+                let html = `<h3>Analyse des joueurs (peuvent-ils ID ?)</h3>`;
+                html += `<table class="status-table"><tr><th>Rang</th><th>Joueur</th><th>Pts</th><th>Statut (ID)</th><th>Rang final (pire cas)</th></tr>`;
+
+                const limit = showAllInAnalysis ? players.length : Math.min(players.length, 16);
+
+                players.slice(0, limit).forEach(p => {
+                    let opp = players.find(o => o.id !== p.id && o.rank === (p.rank || 0) + 1);
+                    if (!opp) opp = players.find(o => o.id !== p.id && o.rank === (p.rank || 0) - 1);
+                    if (!opp) opp = players.find(o => o.id !== p.id);
+                    if (!opp) return;
+
+                    const res = evalForPlayerWithOutcome(p.id, opp.id, 'draw');
+                    const { baseRank, impactful } = findImpactfulMatches(p.id, opp.id, 'draw');
+
+                    let status, statusClass;
+                    if (baseRank <= 8) { status = '✅ Safe'; statusClass = 'status-safe'; }
+                    else if (impactful.length > 0) { status = '⚠️ Bulle'; statusClass = 'status-bubble'; }
+                    else { status = '❌ Out'; statusClass = 'status-out'; }
+
+                    html += `<tr>
+                        <td>#${p.rank || '?'}</td>
+                        <td>${p.nom}</td>
+                        <td>${p.points}</td>
+                        <td class="${statusClass}">${status}</td>
+                        <td>${baseRank}</td>
+                    </tr>`;
+                });
+
+                html += `</table>`;
+
+                if (players.length > 16 && !showAllInAnalysis) {
+                    html += `<p class="info-note">Seuls les 16 premiers joueurs sont affichés pour éviter la surcharge.</p>`;
+                    html += `<button class="btn btn-outline" onclick="showAllInAnalysis = true; calculerTous();">Afficher tous les joueurs (${players.length})</button>`;
+                } else if (showAllInAnalysis && players.length > 16) {
+                    html += `<button class="btn btn-outline" onclick="showAllInAnalysis = false; calculerTous();">Revenir à l'affichage des 16 premiers</button>`;
+                }
+
+                html += `<p class="info-note">Statut calculé pour un ID (draw). "Safe" = Top 8 dans le pire cas. "Bulle" = peut passer selon les résultats. "Out" = ne peut pas passer en ID.</p>`;
+                resultDiv.innerHTML = html;
+            } catch (e) {
+                console.error(e);
+                document.getElementById('result').innerHTML = '<p style="color:red;">Erreur d\'analyse : ' + e.message + '</p>';
+            }
+        }
+
+        renderPlayers();
+        renderMatchups();
+        renderManualDraws();
+
+        const debugBtn = document.createElement('button');
+        debugBtn.textContent = 'Afficher/Masquer le texte OCR';
+        debugBtn.className = 'btn btn-debug';
+        debugBtn.onclick = () => {
+            const el = document.getElementById('debugContainer');
+            el.style.display = el.style.display === 'none' ? 'block' : 'none';
+        };
+        document.querySelector('.drop-zone').after(debugBtn);
+    </script>
+</body>
+</html>
