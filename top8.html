@@ -90,11 +90,13 @@
     <h1>Calculateur Top 8 (ID)</h1>
 
     <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
-        <input type="file" id="fileInput" accept="image/*" multiple onchange="handleFiles(this.files)">
-        <div>📸 Appuyez pour scanner une ou plusieurs captures d'écran</div>
-        <p>(ou glissez-déposez des images ici)</p>
+        <input type="file" id="fileInput" accept="image/*,.csv" multiple onchange="handleFiles(this.files)">
+        <div>📸 Appuyez pour scanner une capture Companion ou déposer un CSV</div>
+        <p>(ou glissez-déposez des images / CSV ici)</p>
     </div>
-    <div class="loader" id="loader">Analyse des images en cours...</div>
+    <button class="btn btn-outline" onclick="document.getElementById('csvInput').click()">Importer un CSV (Melee / GetPaird)</button>
+    <input type="file" id="csvInput" accept=".csv" style="display:none" onchange="handleCSV(this.files[0])">
+    <div class="loader" id="loader">Analyse des fichiers en cours...</div>
 
     <div id="missingBanner" class="warning-banner" style="display:none;"></div>
 
@@ -125,7 +127,7 @@
     </div>
 
     <div id="debugContainer" style="display:none; margin-top: 2rem;">
-        <h3>Texte OCR brut (Débogage)</h3>
+        <h3>Texte brut / CSV (Débogage)</h3>
         <textarea id="ocrText" style="width:100%; height:150px; font-family:monospace;"></textarea>
     </div>
 
@@ -277,16 +279,24 @@
             const loader = document.getElementById('loader');
             const debugContainer = document.getElementById('debugContainer');
             const ocrTextArea = document.getElementById('ocrText');
-            
+
             loader.style.display = 'block';
             debugContainer.style.display = 'none';
             let allExtractedPlayers = [];
             let allText = '';
 
             for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (file.name.toLowerCase().endsWith('.csv')) {
+                    const text = await file.text();
+                    allText += `--- CSV ${file.name} ---\n${text}\n\n`;
+                    allExtractedPlayers = allExtractedPlayers.concat(parseCSV(text));
+                    continue;
+                }
+
                 loader.textContent = `Prétraitement de l'image ${i+1}/${files.length}...`;
                 try {
-                    const processedBlob = await preprocessImage(files[i]);
+                    const processedBlob = await preprocessImage(file);
                     loader.textContent = `Analyse OCR de l'image ${i+1}/${files.length}...`;
                     const result = await Tesseract.recognize(processedBlob, 'fra', { logger: m => {
                         if (m.status === 'recognizing text') loader.textContent = `Image ${i+1}/${files.length} : ${Math.round(m.progress * 100)}%`;
@@ -295,10 +305,150 @@
                     allExtractedPlayers = allExtractedPlayers.concat(parseOCR(result.data.text));
                 } catch (error) { console.error("Erreur OCR:", error); }
             }
+
             ocrTextArea.value = allText;
             if (allExtractedPlayers.length > 0) addPlayersWithoutDuplicates(allExtractedPlayers);
             else { alert("Aucun joueur détecté."); debugContainer.style.display = 'block'; }
             loader.style.display = 'none';
+        }
+
+        function handleCSV(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const text = e.target.result;
+                document.getElementById('ocrText').value = text;
+                const extracted = parseCSV(text);
+                if (extracted.length > 0) addPlayersWithoutDuplicates(extracted);
+                else alert("Aucun joueur détecté dans le CSV.");
+            };
+            reader.readAsText(file);
+        }
+
+        function parseCSV(text) {
+            const cleaned = text.replace(/^\uFEFF/, '');
+            const lines = cleaned.split(/\r?\n/);
+            let headerIndex = -1;
+            let headerCols = null;
+
+            for (let i = 0; i < lines.length; i++) {
+                const l = lines[i].trim();
+                if (l.startsWith('"Rank"') || l.startsWith('Rank,')) {
+                    headerIndex = i;
+                    headerCols = l.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+                    break;
+                }
+            }
+            if (headerIndex === -1) return [];
+
+            const rankIdx = headerCols.indexOf('Rank');
+            const playerIdx = headerCols.indexOf('Player');
+            const pointsIdx = headerCols.indexOf('Points');
+            const omwIdx = headerCols.indexOf('OMW%');
+            const gwIdx = headerCols.indexOf('GW%');
+
+            const extracted = [];
+            for (let i = headerIndex + 1; i < lines.length; i++) {
+                const l = lines[i].trim();
+                if (!l) continue;
+                const cols = l.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+                if (cols.length <= Math.max(rankIdx, playerIdx, pointsIdx)) continue;
+                const rank = parseInt(cols[rankIdx]);
+                const nom = cols[playerIdx];
+                const points = parseInt(cols[pointsIdx]);
+                let omw = parseFloat((cols[omwIdx] || '').replace('%', '').replace(',', '.'));
+                let gw = parseFloat((cols[gwIdx] || '').replace('%', '').replace(',', '.'));
+                if (isNaN(rank) || !nom || isNaN(points)) continue;
+                if (isNaN(omw)) omw = 0;
+                if (isNaN(gw)) gw = 0;
+                extracted.push({ rank, nom, points, omw, gw });
+            }
+            return extracted;
+        }
+
+        function cleanName(name) {
+            return name
+                .replace(/\bHe\s*\/\s*(Him|They|She|Her|Them|It|Ne)\b/gi, '')
+                .replace(/\b(She|They)\s*\/\s*\w+\b/gi, '')
+                .replace(/\bHe\/Him\b/gi, '')
+                .replace(/\bHe\/They\b/gi, '')
+                .replace(/\bShe\/Her\b/gi, '')
+                .replace(/\bThey\/Them\b/gi, '')
+                .trim();
+        }
+
+        function parseOCR(text) {
+            const extracted = [];
+            const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            const warnings = [];
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                if (line.includes('CLASSEMENT') || line.includes('NOM') || line.includes('POINTS') || line.includes('POURCE') || line.includes('MATCH')) continue;
+
+                // Tentative 1 : format complet
+                let match = line.match(/^(\d+)\s+(.+?)\s+(\d+)\s+(\d+-\d+-\d+)\s+([\d,]+)%/);
+                if (match) {
+                    const rank = parseInt(match[1]);
+                    const nom = cleanName(match[2].trim());
+                    const pointsLus = parseInt(match[3]);
+                    const record = match[4];
+                    const rec = record.split('-').map(Number);
+                    const pointsDeduits = 3 * rec[0] + rec[2];
+
+                    if (pointsLus !== pointsDeduits) {
+                        warnings.push(`Rang ${rank} (${nom}) : points lus ${pointsLus} ≠ V-D-É ${record} (${pointsDeduits} pts attendus). Correction appliquée.`);
+                    }
+
+                    extracted.push({
+                        rank,
+                        nom,
+                        points: pointsDeduits,
+                        omw: parseFloat(match[5].replace(',', '.')),
+                        gw: 0
+                    });
+                    continue;
+                }
+
+                // Tentative 2 : points illisibles, déduits du V-D-É
+                match = line.match(/^(\d+)\s+([^\d]+?)\s+.*?\s+(\d+-\d+-\d+)\s+([\d,]+)%/);
+                if (match) {
+                    let nom = cleanName(match[2].trim());
+                    nom = nom.replace(/\s+\d+$/, '').trim();
+
+                    const record = match[3];
+                    const rec = record.split('-').map(Number);
+                    const pointsDeduits = 3 * rec[0] + rec[2];
+
+                    extracted.push({
+                        rank: parseInt(match[1]),
+                        nom,
+                        points: pointsDeduits,
+                        omw: parseFloat(match[4].replace(',', '.')),
+                        gw: 0
+                    });
+                    continue;
+                }
+
+                // Tentative 3 : sans V-D-É
+                match = line.match(/^(\d+)\s+(.+?)\s+(\d+)\s+([\d,]+)%/);
+                if (match) {
+                    extracted.push({
+                        rank: parseInt(match[1]),
+                        nom: cleanName(match[2].trim()),
+                        points: parseInt(match[3]),
+                        omw: parseFloat(match[4].replace(',', '.')),
+                        gw: 0
+                    });
+                }
+            }
+
+            if (warnings.length > 0) {
+                console.warn("Incohérences points / V-D-É détectées :");
+                warnings.forEach(w => console.warn(w));
+            }
+
+            return extracted;
         }
 
         function addPlayersWithoutDuplicates(newPlayers) {
@@ -311,7 +461,14 @@
                     if (np.rank > maxRankDetected) maxRankDetected = np.rank;
                 }
 
-                const existing = players.find(p => p.nom === np.nom || (p.nom.includes('...') && np.nom.startsWith(p.nom.replace('...', '').trim())));
+                const existing = players.find(p =>
+                    (p.rank === np.rank || p.rank == null || np.rank == null) && (
+                        p.nom === np.nom ||
+                        (p.nom.includes('...') && np.nom.startsWith(p.nom.replace('...', '').trim())) ||
+                        (np.nom.includes('...') && p.nom.startsWith(np.nom.replace('...', '').trim()))
+                    )
+                );
+
                 if (!existing) {
                     players.push({ id: nextId++, nom: np.nom, points: np.points, omw: np.omw, gw: np.gw, rank: np.rank });
                 } else {
@@ -321,6 +478,7 @@
                 }
             });
 
+            // Interpolation des manquants
             const known = players.filter(p => p.rank && !p.missing).sort((a,b) => a.rank - b.rank);
 
             function interpVals(rank) {
@@ -358,38 +516,21 @@
                 }
             }
 
+            // Passe de cohérence des points
+            players.sort((a, b) => (a.rank || 9999) - (b.rank || 9999));
+            for (let i = 1; i < players.length - 1; i++) {
+                const prev = players[i - 1];
+                const curr = players[i];
+                const next = players[i + 1];
+
+                if (prev.points && next.points) {
+                    if (curr.points > prev.points) curr.points = prev.points;
+                    if (curr.points < next.points) curr.points = next.points;
+                }
+            }
+
             renderPlayers(); renderMatchups(); renderManualDraws();
             updateMissingBanner();
-        }
-
-        function parseOCR(text) {
-            const extracted = [];
-            text.split('\n').forEach(line => {
-                line = line.trim();
-                if (!line || line.length < 5) return;
-                if (line.includes('CLASSEMENT') || line.includes('NOM') || line.includes('POINTS') || line.includes('POURCE') || line.includes('MATCH')) return;
-
-                let match = line.match(/^(\d+)\s+(.+?)\s+(\d+)\s+(\d+-\d+-\d+)\s+([\d,]+)%/);
-                if (match) {
-                    extracted.push({ rank: parseInt(match[1]), nom: match[2].trim(), points: parseInt(match[3]), omw: parseFloat(match[5].replace(',', '.')), gw: 0 });
-                    return;
-                }
-                match = line.match(/^(\d+)\s+(.+?)\s+(\d+)\s+([\d,]+)%/);
-                if (match) {
-                    extracted.push({ rank: parseInt(match[1]), nom: match[2].trim(), points: parseInt(match[3]), omw: parseFloat(match[4].replace(',', '.')), gw: 0 });
-                    return;
-                }
-                match = line.match(/^(.+?)\s+(\d+)\s+(\d+-\d+-\d+)\s+([\d,]+)%/);
-                if (match) {
-                    extracted.push({ rank: null, nom: match[1].trim(), points: parseInt(match[2]), omw: parseFloat(match[4].replace(',', '.')), gw: 0 });
-                    return;
-                }
-                match = line.match(/^(.+?)\s+(\d+)\s+([\d,]+)%/);
-                if (match) {
-                    extracted.push({ rank: null, nom: match[1].trim(), points: parseInt(match[2]), omw: parseFloat(match[3].replace(',', '.')), gw: 0 });
-                }
-            });
-            return extracted;
         }
 
         const dropZone = document.getElementById('dropZone');
@@ -397,9 +538,7 @@
         dropZone.addEventListener('dragleave', () => dropZone.classList.remove('active'));
         dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('active'); if (e.dataTransfer.files.length > 0) handleFiles(e.dataTransfer.files); });
 
-        // --------------------------------------------------------
-        // LOGIQUE DE CALCUL
-        // --------------------------------------------------------
+        // --- LOGIQUE DE CALCUL ---
         function sortPlayers(a, b) {
             if (b.points !== a.points) return b.points - a.points;
             if (b.omw !== a.omw) return b.omw - a.omw;
@@ -415,9 +554,6 @@
             return manualDraws.some(m => (m.joueurA === aId && m.joueurB === bId) || (m.joueurA === bId && m.joueurB === aId));
         }
 
-        // Calcule le rang "pire cas" d'un joueur pour un résultat donné de son match
-        // issue = 'win' (+3), 'draw' (+1), 'loss' (+0)
-        // L'adversaire reçoit l'opposé : loss (0), draw (+1), win (+3)
         function rankWorstForPlayerWithOutcome(meId, oppId, myOutcome) {
             const me = players.find(p => p.id === meId);
             const opp = players.find(p => p.id === oppId);
@@ -432,9 +568,7 @@
             else { meS.points += 0; oppS.points += 3; }
 
             sim.forEach(p => {
-                if (p.id !== meId && p.id !== oppId) {
-                    p.points += 3;
-                }
+                if (p.id !== meId && p.id !== oppId) p.points += 3;
             });
 
             sim.sort(sortPlayers);
@@ -457,10 +591,33 @@
             let drawnPlayers = new Set();
             manualDraws.forEach(d => { drawnPlayers.add(d.joueurA); drawnPlayers.add(d.joueurB); });
 
-            let safeActive = playingPlayers.filter(p => safeIds.has(p.id) && !drawnPlayers.has(p.id));
-            safeActive.forEach(p => drawnPlayers.add(p.id));
+            // Les Safe disponibles (hors myId/oppId et hors draws manuels)
+            let safeActive = playingPlayers.filter(p => safeIds.has(p.id) && !drawnPlayers.has(p.id))
+                .sort(sortPlayers);
 
-            let activePlayers = playingPlayers.filter(p => !drawnPlayers.has(p.id)).sort(sortPlayers);
+            // On apparie les Safe par paires : 1er vs 2e, 3e vs 4e, etc.
+            // S'il en reste un seul, il ne fait pas ID : il redevient actif.
+            let safePairs = [];
+            let leftoverSafe = null;
+            for (let i = 0; i < safeActive.length; i += 2) {
+                if (i + 1 < safeActive.length) {
+                    safePairs.push({ p1: safeActive[i], p2: safeActive[i + 1] });
+                } else {
+                    leftoverSafe = safeActive[i];
+                }
+            }
+
+            // Les Safe appariés sont en ID : on les marque comme "drawn" (1 point chacun)
+            safePairs.forEach(pair => {
+                drawnPlayers.add(pair.p1.id);
+                drawnPlayers.add(pair.p2.id);
+            });
+
+            // Les joueurs actifs : ceux qui ne sont pas en draw manuel, pas en Safe pair, et pas myId/oppId
+            let activePlayers = playingPlayers
+                .filter(p => !drawnPlayers.has(p.id))
+                .sort(sortPlayers);
+
             let pairings = [];
             let usedIds = new Set();
 
@@ -487,10 +644,10 @@
                     }
                 }
             }
-            return { pairings, safeActive };
+
+            return { pairings, safeActive: safePairs.flatMap(pair => [pair.p1, pair.p2]), leftoverSafe };
         }
 
-        // Évalue un joueur pour une issue donnée (win, draw, loss)
         function evalForPlayerWithOutcome(meId, oppId, myOutcome) {
             const me = players.find(p => p.id === meId);
             const opp = players.find(p => p.id === oppId);
@@ -513,10 +670,12 @@
                     if (pA) pA.points += 1;
                     if (pB) pB.points += 1;
                 });
+                // Safe appariés : 1 point chacun
                 safeActive.forEach(p => {
                     let sp = sim.find(x => x.id === p.id);
                     if (sp) sp.points += 1;
                 });
+                // myId et oppId : points selon l'issue
                 let meS = sim.find(p => p.id === meId);
                 let oppS = sim.find(p => p.id === oppId);
                 meS.points = myPts;
@@ -678,7 +837,7 @@
             return { baseRank, impactful };
         }
 
-        let currentOutcome = 'draw'; // 'win', 'draw', 'loss'
+        let currentOutcome = 'draw';
 
         function setOutcome(outcome) {
             currentOutcome = outcome;
