@@ -23,6 +23,7 @@
         .drop-zone p { margin: 0.5rem 0 0; font-size: 0.9rem; }
 
         .warning-banner { background: #ffeef0; border: 1px solid var(--danger); color: var(--danger); padding: 0.6rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-weight: bold; text-align: center; }
+        .round-banner { text-align: center; font-size: 0.9rem; color: #0366d6; margin-bottom: 0.5rem; font-weight: bold; background: #e6f4ff; border: 1px solid #0366d6; border-radius: 8px; padding: 0.5rem 1rem; }
 
         .player-list { display: flex; flex-direction: column; gap: 0.8rem; }
         .player-card { background: var(--card-bg); border: 2px solid var(--border); border-radius: 10px; padding: 0.8rem; display: flex; flex-direction: column; gap: 0.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: border-color 0.2s, background 0.2s; }
@@ -35,7 +36,7 @@
         .player-card .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; }
         .player-card .stats label { display: flex; flex-direction: column; font-size: 0.75rem; color: #666; }
         .player-card .stats input { padding: 0.4rem; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9rem; width: 100%; }
-        .player-card .actions { display: flex; gap: 0.5rem; margin-top: 0.2rem; }
+        .player-card .actions { display: flex; gap: 0.5rem; margin-top: 0.2rem; flex-wrap: wrap; }
         .btn-action { background: transparent; border: 1px solid var(--border); color: #666; padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.8rem; cursor: pointer; flex: 1; text-align: center; }
         .btn-action.active-me { background: var(--primary); color: white; border-color: var(--primary); }
         .btn-action.active-opp { background: var(--warning); color: white; border-color: var(--warning); }
@@ -49,8 +50,37 @@
 
         .matchup-list { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
         .matchup-item { display: flex; align-items: center; gap: 0.5rem; background: var(--card-bg); padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border); }
-        .matchup-item select { flex: 1; padding: 0.4rem; border: 1px solid #ccc; border-radius: 4px; }
-        .matchup-item .remove-btn { background: none; border: none; color: var(--danger); font-size: 1.2rem; cursor: pointer; }
+        .matchup-item .remove-btn { background: none; border: none; color: var(--danger); font-size: 1.2rem; cursor: pointer; margin-left: auto; }
+
+        .collapsible-section {
+            margin-top: 1.5rem;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+        }
+        .collapsible-section summary {
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.05rem;
+            outline: none;
+        }
+        .collapsible-section summary:hover { text-decoration: underline; }
+        .collapsible-section[open] summary { margin-bottom: 0.5rem; }
+
+        .matrix-table { border-collapse: collapse; font-size: 0.8rem; }
+        .matrix-table th, .matrix-table td { border: 1px solid var(--border); padding: 0.3rem; text-align: center; }
+        .matrix-table th { background: #f0f0f0; font-weight: normal; }
+        .matrix-self { background: #e0e0e0; }
+        .matrix-cell { cursor: pointer; width: 2rem; height: 2rem; }
+        .matrix-cell:hover { background: #f0f0f0; }
+        .matrix-past { background: #ccc; }
+
+        .search-box { margin-top: 0.5rem; }
+        .search-box input { width: 100%; padding: 0.4rem; border: 1px solid #ccc; border-radius: 4px; }
+        .search-results { max-height: 150px; overflow-y: auto; border: 1px solid var(--border); border-radius: 4px; margin-top: 0.25rem; }
+        .search-result { padding: 0.4rem; cursor: pointer; }
+        .search-result:hover { background: #f0f0f0; }
 
         #result { margin-top: 2rem; background: var(--card-bg); padding: 1.5rem; border-radius: 10px; border: 1px solid var(--border); }
         .verdict { font-size: 1.8rem; font-weight: bold; text-align: center; margin: 1rem 0; }
@@ -78,46 +108,101 @@
         .status-bubble { color: var(--warning); font-weight: bold; }
         .status-out { color: var(--danger); font-weight: bold; }
 
-        .toggle-btn { cursor: pointer; user-select: none; }
         .hidden-section { display: none; }
 
         .outcome-selector { display: flex; gap: 0.5rem; justify-content: center; margin: 1rem 0; }
         .outcome-btn { flex: 1; padding: 0.6rem; border-radius: 6px; border: 1px solid var(--border); background: var(--card-bg); cursor: pointer; font-size: 0.9rem; }
         .outcome-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .tuto-content { font-size: 0.9rem; line-height: 1.5; color: #444; }
+        .tuto-content h3 { margin-top: 1rem; margin-bottom: 0.4rem; font-size: 1rem; text-align: left; }
+        .tuto-content ul, .tuto-content ol { padding-left: 1.4rem; margin: 0.4rem 0; }
+        .tuto-content li { margin-bottom: 0.35rem; }
+
+        .add-matchup-panel {
+            margin-top: 0.75rem;
+            padding: 0.75rem;
+            background: #f8f9fa;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+        }
+        .add-matchup-panel select {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            margin-bottom: 0.5rem;
+        }
     </style>
 </head>
 <body>
     <h1>Calculateur Top 8 (ID)</h1>
+
+    <details class="collapsible-section">
+        <summary>📖 Tuto : comment ça marche ?</summary>
+        <div class="tuto-content">
+            <h3>À quoi ça sert ?</h3>
+            <p>Cet outil estime si tu peux <strong>faire ID</strong> (draw intentionnel, 1 point chacun) à la dernière ronde d'un tournoi, et rester dans le Top 8. Il simule les résultats possibles des autres matchs pour trouver ton pire classement réaliste.</p>
+
+            <h3>Comment l'utiliser ?</h3>
+            <ol>
+                <li><strong>Importe le classement</strong> : scanne une capture d'écran Companion (onglet CLASSEMENT) ou importe un CSV GetPaird. Les joueurs sont remplis automatiquement.</li>
+                <li><strong>Désigne-toi</strong> : clique sur le bouton <em>Moi</em> sur ta ligne.</li>
+                <li><strong>Désigne ton adversaire</strong> (optionnel) : clique sur <em>Adversaire</em> sur sa ligne. Si tu ne le fais pas, l'outil le déduit par rang adjacent.</li>
+                <li><strong>Ajoute les affrontements passés</strong> : via la matrice (clic = ajouter/retirer) ou le bouton <em>+ Ajouter un affrontement passé</em>. C'est important pour éviter que la simulation ne fasse rejouer deux joueurs qui se sont déjà rencontrés.</li>
+                <li><strong>Lance le calcul</strong> : <em>Lancer le calcul (pour moi)</em> te donne le verdict pour un ID. Le bouton <em>Analyser tous les joueurs</em> liste qui peut ID.</li>
+            </ol>
+
+            <h3>Lecture du verdict</h3>
+            <ul>
+                <li><strong>✅ Safe</strong> : même dans le pire cas (tous les autres gagnent), tu restes Top 8 avec un ID.</li>
+                <li><strong>⚠️ Bulle</strong> : tu peux passer Top 8 selon les résultats des autres matchs. La section « Solutions possibles » liste les duels qui te font passer.</li>
+                <li><strong>❌ Out</strong> : même avec les meilleurs résultats, un ID ne te suffit pas.</li>
+            </ul>
+
+            <h3>Limites</h3>
+            <p>La simulation suppose des appariements par rang sans rejouer les affrontements que tu as saisis. Plus tu renseignes d'affrontements passés, plus le résultat est fiable.</p>
+        </div>
+    </details>
 
     <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
         <input type="file" id="fileInput" accept="image/*,.csv" multiple onchange="handleFiles(this.files)">
         <div>📸 Appuyez pour scanner une capture Companion ou déposer un CSV</div>
         <p>(ou glissez-déposez des images / CSV ici)</p>
     </div>
-    <button class="btn btn-outline" onclick="document.getElementById('csvInput').click()">Importer un CSV (Melee / GetPaird)</button>
+    <button class="btn btn-outline" onclick="document.getElementById('csvInput').click()">Importer un CSV (GetPaird)</button>
     <input type="file" id="csvInput" accept=".csv" style="display:none" onchange="handleCSV(this.files[0])">
     <div class="loader" id="loader">Analyse des fichiers en cours...</div>
 
+    <div id="roundBanner" class="round-banner" style="display:none;"></div>
     <div id="missingBanner" class="warning-banner" style="display:none;"></div>
 
-    <h2 class="toggle-btn" onclick="togglePlayers()">Joueurs (classés par rang) ▼</h2>
-    <div id="playersSection" class="hidden-section">
-        <p style="font-size: 0.85rem; color: #666; margin-top: 0;">Indique qui tu es et qui est ton adversaire pour cette dernière ronde.</p>
+    <details class="collapsible-section" open>
+        <summary>Joueurs (classés par rang)</summary>
+        <p style="font-size: 0.85rem; color: #666; margin-top: 0;">Clique sur "Moi" sur ta ligne et sur "Adversaire" sur celle de ton adversaire (ou laisse vide, on le déduira).</p>
         <div class="player-list" id="playerList">
             <p style="color: #666; text-align: center;">Aucun joueur pour le moment.</p>
         </div>
         <button class="btn btn-outline" onclick="addPlayer()">+ Ajouter un joueur manuellement</button>
-    </div>
+    </details>
 
-    <h2>Affrontements passés (connus)</h2>
-    <p style="font-size: 0.85rem; color: #666; margin-top: 0;">Pour éviter que l'outil ne génère un duel qui a déjà eu lieu.</p>
-    <div class="matchup-list" id="matchupList"></div>
-    <button class="btn btn-outline" onclick="addMatchup()">+ Ajouter un affrontement passé</button>
+    <details class="collapsible-section">
+        <summary>Matrice des affrontements passés</summary>
+        <p style="font-size: 0.85rem; color: #666; margin-top: 0;">Cliquez sur une case pour ajouter/retirer un affrontement passé.</p>
+        <div id="matrixContainer"></div>
+    </details>
 
-    <h2>Draws manuels (optionnel)</h2>
-    <p style="font-size: 0.85rem; color: #666; margin-top: 0;">Si certains joueurs font un ID entre eux à cette ronde, ajoute-les ici.</p>
-    <div class="matchup-list" id="drawList"></div>
-    <button class="btn btn-outline" onclick="addManualDraw()">+ Ajouter un draw manuel</button>
+    <details class="collapsible-section">
+        <summary>Liste des affrontements passés</summary>
+        <div class="matchup-list" id="matchupList"></div>
+        <button class="btn btn-outline" onclick="toggleAddMatchupPanel()">+ Ajouter un affrontement passé</button>
+        <div id="addMatchupPanel" class="add-matchup-panel hidden-section">
+            <select id="addMatchupSelectA"></select>
+            <select id="addMatchupSelectB"></select>
+            <button class="btn" onclick="validerAddMatchupPanel()">Ajouter</button>
+        </div>
+    </details>
 
     <button class="btn" style="margin-top: 1.5rem;" onclick="calculer()">Lancer le calcul (pour moi)</button>
     <button class="btn btn-outline" onclick="calculerTous()">Analyser tous les joueurs (qui peut ID ?)</button>
@@ -132,27 +217,19 @@
     </div>
 
     <script>
+        // --- Filet de sécurité : affiche les erreurs au lieu de tout casser ---
+        window.addEventListener('error', (e) => {
+            console.error('Erreur globale :', e.error || e.message);
+            const r = document.getElementById('result');
+            if (r) r.innerHTML = `<p style="color:red;">Erreur JS : ${e.message}</p>`;
+        });
+
         let players = [];
         let nextId = 1;
         let matchups = [];
-        let manualDraws = [];
         let myPlayerId = null;
         let opponentId = null;
         let showAllInAnalysis = false;
-        let playersVisible = false;
-        let pairingsVisible = false;
-
-        function togglePlayers() {
-            playersVisible = !playersVisible;
-            document.getElementById('playersSection').style.display = playersVisible ? 'block' : 'none';
-        }
-
-        function togglePairings() {
-            pairingsVisible = !pairingsVisible;
-            document.querySelectorAll('.pairings-box').forEach(el => {
-                el.style.display = pairingsVisible ? 'block' : 'none';
-            });
-        }
 
         function preprocessImage(file) {
             return new Promise((resolve, reject) => {
@@ -214,6 +291,11 @@
                     <div class="actions">
                         <button class="btn-action ${isMe ? 'active-me' : ''}" onclick="setMe(${p.id})">${isMe ? '✅ Moi' : 'Moi'}</button>
                         <button class="btn-action ${isOpponent ? 'active-opp' : ''}" onclick="setOpponent(${p.id})">${isOpponent ? '🤝 Adversaire' : 'Adversaire'}</button>
+                        <button class="btn-action" onclick="toggleSearch(${p.id})">+ Affrontement</button>
+                    </div>
+                    <div id="search-${p.id}" class="search-box hidden-section">
+                        <input type="text" id="search-input-${p.id}" placeholder="Rechercher un joueur..." oninput="filterSearch(${p.id})">
+                        <div id="search-results-${p.id}" class="search-results"></div>
                     </div>
                 `;
                 container.appendChild(card);
@@ -235,44 +317,124 @@
         function addPlayer() {
             const maxRank = players.reduce((max, p) => Math.max(max, p.rank || 0), 0);
             players.push({ id: nextId++, nom: 'Nouveau Joueur', points: 0, omw: 0, gw: 0, rank: maxRank + 1 });
-            renderPlayers(); renderMatchups(); renderManualDraws();
+            renderPlayers(); renderAllMatchups(); renderMatrix();
         }
-        function removePlayer(id) { players = players.filter(p => p.id !== id); if (myPlayerId === id) myPlayerId = null; if (opponentId === id) opponentId = null; renderPlayers(); renderMatchups(); renderManualDraws(); }
-        function updatePlayer(id, field, value) { const p = players.find(p => p.id === id); if (p) { p[field] = value; if (p.missing) p.missing = false; } }
+        function removePlayer(id) { players = players.filter(p => p.id !== id); if (myPlayerId === id) myPlayerId = null; if (opponentId === id) opponentId = null; renderPlayers(); renderAllMatchups(); renderMatrix(); }
+        function updatePlayer(id, field, value) { const p = players.find(p => p.id === id); if (p) { p[field] = value; if (p.missing) p.missing = false; } renderAllMatchups(); renderMatrix(); }
         function setMe(id) { myPlayerId = (myPlayerId === id) ? null : id; if (opponentId === myPlayerId) opponentId = null; renderPlayers(); }
         function setOpponent(id) { opponentId = (opponentId === id) ? null : id; if (opponentId === myPlayerId) myPlayerId = null; renderPlayers(); }
 
-        function renderMatchups() {
+        function toggleSearch(playerId) {
+            const box = document.getElementById(`search-${playerId}`);
+            if (!box) return;
+            box.classList.toggle('hidden-section');
+            if (!box.classList.contains('hidden-section')) {
+                const input = document.getElementById(`search-input-${playerId}`);
+                input.value = '';
+                filterSearch(playerId);
+                input.focus();
+            }
+        }
+
+        function filterSearch(playerId) {
+            const input = document.getElementById(`search-input-${playerId}`);
+            const results = document.getElementById(`search-results-${playerId}`);
+            if (!input || !results) return;
+            const q = input.value.trim().toLowerCase();
+            const others = players.filter(p => p.id !== playerId);
+            const filtered = q ? others.filter(p => p.nom.toLowerCase().includes(q)) : others;
+            results.innerHTML = filtered.map(p => `<div class="search-result" onclick="addMatchupFromSearch(${playerId}, ${p.id})">${p.nom}</div>`).join('') || '<div style="color:#666; padding:0.4rem;">Aucun résultat</div>';
+        }
+
+        function addMatchupFromSearch(id1, id2) {
+            if (id1 === id2) { alert('Un joueur ne peut pas s\'affronter lui-même.'); return; }
+            if (hasPlayed(id1, id2)) { alert('Un affrontement passé existe déjà pour cette paire.'); return; }
+            matchups.push({ joueurA: id1, joueurB: id2 });
+            renderAllMatchups(); renderMatrix();
+            toggleSearch(id1);
+        }
+
+        function renderAllMatchups() {
             const container = document.getElementById('matchupList');
             container.innerHTML = '';
-            matchups.forEach((m, i) => {
+            if (matchups.length === 0) {
+                container.innerHTML = '<p style="color:#666;">Aucun affrontement passé enregistré.</p>';
+                return;
+            }
+            matchups.forEach(m => {
+                const pA = players.find(p => p.id === m.joueurA);
+                const pB = players.find(p => p.id === m.joueurB);
+                if (!pA || !pB) return;
                 const div = document.createElement('div');
                 div.className = 'matchup-item';
-                const options = players.map(p => `<option value="${p.id}" ${p.id === m.joueurA ? 'selected' : ''}>${p.nom}</option>`).join('');
-                const optionsB = players.map(p => `<option value="${p.id}" ${p.id === m.joueurB ? 'selected' : ''}>${p.nom}</option>`).join('');
-                div.innerHTML = `<select onchange="updateMatchup(${i}, 'joueurA', parseInt(this.value))">${options}</select><span style="font-weight:bold;">vs</span><select onchange="updateMatchup(${i}, 'joueurB', parseInt(this.value))">${optionsB}</select><button class="remove-btn" onclick="removeMatchup(${i})">✕</button>`;
+                div.innerHTML = `<strong>${pA.nom}</strong> vs <strong>${pB.nom}</strong> <button class="remove-btn" onclick="removeAllMatchup(${m.joueurA}, ${m.joueurB})">✕</button>`;
                 container.appendChild(div);
             });
         }
-        function addMatchup() { if (players.length < 2) return; matchups.push({ joueurA: players[0].id, joueurB: players[1].id }); renderMatchups(); }
-        function removeMatchup(index) { matchups.splice(index, 1); renderMatchups(); }
-        function updateMatchup(index, field, value) { matchups[index][field] = value; }
 
-        function renderManualDraws() {
-            const container = document.getElementById('drawList');
-            container.innerHTML = '';
-            manualDraws.forEach((m, i) => {
-                const div = document.createElement('div');
-                div.className = 'matchup-item';
-                const options = players.map(p => `<option value="${p.id}" ${p.id === m.joueurA ? 'selected' : ''}>${p.nom}</option>`).join('');
-                const optionsB = players.map(p => `<option value="${p.id}" ${p.id === m.joueurB ? 'selected' : ''}>${p.nom}</option>`).join('');
-                div.innerHTML = `<select onchange="updateDraw(${i}, 'joueurA', parseInt(this.value))">${options}</select><span style="font-weight:bold;">🤝</span><select onchange="updateDraw(${i}, 'joueurB', parseInt(this.value))">${optionsB}</select><button class="remove-btn" onclick="removeDraw(${i})">✕</button>`;
-                container.appendChild(div);
-            });
+        function removeAllMatchup(id1, id2) {
+            const idx = matchups.findIndex(m => (m.joueurA === id1 && m.joueurB === id2) || (m.joueurA === id2 && m.joueurB === id1));
+            if (idx !== -1) matchups.splice(idx, 1);
+            renderAllMatchups(); renderMatrix();
         }
-        function addManualDraw() { if (players.length < 2) return; manualDraws.push({ joueurA: players[0].id, joueurB: players[1].id }); renderManualDraws(); }
-        function removeDraw(index) { manualDraws.splice(index, 1); renderManualDraws(); }
-        function updateDraw(index, field, value) { manualDraws[index][field] = value; }
+
+        function toggleAddMatchupPanel() {
+            const panel = document.getElementById('addMatchupPanel');
+            if (!panel) return;
+            if (panel.classList.contains('hidden-section')) {
+                // Remplir les selects
+                const selA = document.getElementById('addMatchupSelectA');
+                const selB = document.getElementById('addMatchupSelectB');
+                const opts = players.map(p => `<option value="${p.id}">${p.nom}</option>`).join('');
+                selA.innerHTML = opts;
+                selB.innerHTML = opts;
+                if (players.length >= 2) selB.selectedIndex = 1;
+                panel.classList.remove('hidden-section');
+            } else {
+                panel.classList.add('hidden-section');
+            }
+        }
+
+        function validerAddMatchupPanel() {
+            const idA = parseInt(document.getElementById('addMatchupSelectA').value);
+            const idB = parseInt(document.getElementById('addMatchupSelectB').value);
+            if (!idA || !idB) return;
+            if (idA === idB) { alert('Un joueur ne peut pas s\'affronter lui-même.'); return; }
+            if (hasPlayed(idA, idB)) { alert('Un affrontement passé existe déjà pour cette paire.'); return; }
+            matchups.push({ joueurA: idA, joueurB: idB });
+            renderAllMatchups(); renderMatrix();
+            document.getElementById('addMatchupPanel').classList.add('hidden-section');
+        }
+
+        function renderMatrix() {
+            const container = document.getElementById('matrixContainer');
+            if (players.length < 2) { container.innerHTML = '<p style="color:#666;">Ajoutez au moins 2 joueurs.</p>'; return; }
+
+            let html = '<table class="matrix-table"><tr><th></th>';
+            players.forEach(p => { html += `<th>${p.nom}</th>`; });
+            html += '</tr>';
+
+            players.forEach((p1, i) => {
+                html += `<tr><th>${p1.nom}</th>`;
+                players.forEach((p2, j) => {
+                    if (i === j) { html += '<td class="matrix-self"></td>'; return; }
+                    const isPast = hasPlayed(p1.id, p2.id);
+                    let cls = 'matrix-cell';
+                    if (isPast) cls += ' matrix-past';
+                    html += `<td class="${cls}" onclick="onMatrixClick(${p1.id}, ${p2.id})" title="${isPast ? 'Affrontement passé (cliquer pour retirer)' : 'Cliquer pour ajouter un affrontement passé'}"></td>`;
+                });
+                html += '</tr>';
+            });
+            html += '</table>';
+            container.innerHTML = html;
+        }
+
+        function onMatrixClick(id1, id2) {
+            const idx = matchups.findIndex(m => (m.joueurA === id1 && m.joueurB === id2) || (m.joueurA === id2 && m.joueurB === id1));
+            if (idx !== -1) { matchups.splice(idx, 1); renderMatrix(); renderAllMatchups(); return; }
+            matchups.push({ joueurA: id1, joueurB: id2 });
+            renderMatrix(); renderAllMatchups();
+        }
 
         async function handleFiles(files) {
             if (!files || files.length === 0) return;
@@ -284,6 +446,7 @@
             debugContainer.style.display = 'none';
             let allExtractedPlayers = [];
             let allText = '';
+            let detectedRoundLocal = null;
 
             for (let i = 0; i < files.length; i++) {
                 const file = files[i];
@@ -301,12 +464,24 @@
                     const result = await Tesseract.recognize(processedBlob, 'fra', { logger: m => {
                         if (m.status === 'recognizing text') loader.textContent = `Image ${i+1}/${files.length} : ${Math.round(m.progress * 100)}%`;
                     }});
-                    allText += `--- IMAGE ${i+1} ---\n${result.data.text}\n\n`;
-                    allExtractedPlayers = allExtractedPlayers.concat(parseOCR(result.data.text));
+                    const text = result.data.text;
+                    allText += `--- IMAGE ${i+1} ---\n${text}\n\n`;
+
+                    const roundMatch = text.match(/(?:À LA RONDE|A LA RONDE|ROUND)\s*(\d+)/i);
+                    if (roundMatch && !detectedRoundLocal) {
+                        detectedRoundLocal = parseInt(roundMatch[1]);
+                    }
+
+                    allExtractedPlayers = allExtractedPlayers.concat(parseOCR(text));
                 } catch (error) { console.error("Erreur OCR:", error); }
             }
 
             ocrTextArea.value = allText;
+            if (detectedRoundLocal) {
+                const rb = document.getElementById('roundBanner');
+                rb.style.display = 'block';
+                rb.textContent = `🔄 Ronde détectée : ${detectedRoundLocal}`;
+            }
             if (allExtractedPlayers.length > 0) addPlayersWithoutDuplicates(allExtractedPlayers);
             else { alert("Aucun joueur détecté."); debugContainer.style.display = 'block'; }
             loader.style.display = 'none';
@@ -386,7 +561,6 @@
                 const line = lines[i];
                 if (line.includes('CLASSEMENT') || line.includes('NOM') || line.includes('POINTS') || line.includes('POURCE') || line.includes('MATCH')) continue;
 
-                // Tentative 1 : format complet
                 let match = line.match(/^(\d+)\s+(.+?)\s+(\d+)\s+(\d+-\d+-\d+)\s+([\d,]+)%/);
                 if (match) {
                     const rank = parseInt(match[1]);
@@ -410,7 +584,6 @@
                     continue;
                 }
 
-                // Tentative 2 : points illisibles, déduits du V-D-É
                 match = line.match(/^(\d+)\s+([^\d]+?)\s+.*?\s+(\d+-\d+-\d+)\s+([\d,]+)%/);
                 if (match) {
                     let nom = cleanName(match[2].trim());
@@ -430,7 +603,6 @@
                     continue;
                 }
 
-                // Tentative 3 : sans V-D-É
                 match = line.match(/^(\d+)\s+(.+?)\s+(\d+)\s+([\d,]+)%/);
                 if (match) {
                     extracted.push({
@@ -478,7 +650,6 @@
                 }
             });
 
-            // Interpolation des manquants
             const known = players.filter(p => p.rank && !p.missing).sort((a,b) => a.rank - b.rank);
 
             function interpVals(rank) {
@@ -516,7 +687,6 @@
                 }
             }
 
-            // Passe de cohérence des points
             players.sort((a, b) => (a.rank || 9999) - (b.rank || 9999));
             for (let i = 1; i < players.length - 1; i++) {
                 const prev = players[i - 1];
@@ -529,7 +699,7 @@
                 }
             }
 
-            renderPlayers(); renderMatchups(); renderManualDraws();
+            renderPlayers(); renderAllMatchups(); renderMatrix();
             updateMissingBanner();
         }
 
@@ -550,108 +720,118 @@
             return matchups.some(m => (m.joueurA === aId && m.joueurB === bId) || (m.joueurA === bId && m.joueurB === aId));
         }
 
-        function isManualDraw(aId, bId) {
-            return manualDraws.some(m => (m.joueurA === aId && m.joueurB === bId) || (m.joueurA === bId && m.joueurB === aId));
-        }
-
-        function rankWorstForPlayerWithOutcome(meId, oppId, myOutcome) {
-            const me = players.find(p => p.id === meId);
-            const opp = players.find(p => p.id === oppId);
-            if (!me || !opp) return 999;
-
-            let sim = players.map(p => ({ ...p }));
-            let meS = sim.find(p => p.id === meId);
-            let oppS = sim.find(p => p.id === oppId);
-
-            if (myOutcome === 'win') { meS.points += 3; oppS.points += 0; }
-            else if (myOutcome === 'draw') { meS.points += 1; oppS.points += 1; }
-            else { meS.points += 0; oppS.points += 3; }
-
-            sim.forEach(p => {
-                if (p.id !== meId && p.id !== oppId) p.points += 3;
-            });
-
-            sim.sort(sortPlayers);
-            return sim.findIndex(p => p.id === meId) + 1;
-        }
-
-        function getSafePlayers() {
-            let safe = new Set();
-            players.forEach(p => {
-                let opp = players.find(o => o.id !== p.id);
-                if (!opp) return;
-                const rank = rankWorstForPlayerWithOutcome(p.id, opp.id, 'draw');
-                if (rank <= 8) safe.add(p.id);
-            });
-            return safe;
-        }
-
-        function generatePairings(myId, oppId, safeIds) {
-            let playingPlayers = players.filter(p => p.id !== myId && p.id !== oppId);
-            let drawnPlayers = new Set();
-            manualDraws.forEach(d => { drawnPlayers.add(d.joueurA); drawnPlayers.add(d.joueurB); });
-
-            // Les Safe disponibles (hors myId/oppId et hors draws manuels)
-            let safeActive = playingPlayers.filter(p => safeIds.has(p.id) && !drawnPlayers.has(p.id))
-                .sort(sortPlayers);
-
-            // On apparie les Safe par paires : 1er vs 2e, 3e vs 4e, etc.
-            // S'il en reste un seul, il ne fait pas ID : il redevient actif.
-            let safePairs = [];
-            let leftoverSafe = null;
-            for (let i = 0; i < safeActive.length; i += 2) {
-                if (i + 1 < safeActive.length) {
-                    safePairs.push({ p1: safeActive[i], p2: safeActive[i + 1] });
-                } else {
-                    leftoverSafe = safeActive[i];
+        function findRealisticOpponent(playerId) {
+            const p = players.find(x => x.id === playerId);
+            if (!p) return null;
+            const sorted = players.slice().sort((a, b) => (a.rank || 9999) - (b.rank || 9999));
+            const idx = sorted.findIndex(x => x.id === playerId);
+            for (let d = 1; d < sorted.length; d++) {
+                for (const dir of [1, -1]) {
+                    const j = idx + dir * d;
+                    if (j < 0 || j >= sorted.length) continue;
+                    const cand = sorted[j];
+                    if (!hasPlayed(playerId, cand.id)) return cand;
                 }
             }
+            return players.find(o => o.id !== playerId);
+        }
 
-            // Les Safe appariés sont en ID : on les marque comme "drawn" (1 point chacun)
-            safePairs.forEach(pair => {
-                drawnPlayers.add(pair.p1.id);
-                drawnPlayers.add(pair.p2.id);
-            });
+        function generatePairingsForTarget(targetId, oppId) {
+            const playingPlayers = players.filter(p => p.id !== targetId && p.id !== oppId).sort(sortPlayers);
+            const pairings = [];
+            const usedIds = new Set();
 
-            // Les joueurs actifs : ceux qui ne sont pas en draw manuel, pas en Safe pair, et pas myId/oppId
-            let activePlayers = playingPlayers
-                .filter(p => !drawnPlayers.has(p.id))
-                .sort(sortPlayers);
-
-            let pairings = [];
-            let usedIds = new Set();
-
-            for (let i = 0; i < activePlayers.length; i++) {
-                let p1 = activePlayers[i];
+            for (let i = 0; i < playingPlayers.length; i++) {
+                const p1 = playingPlayers[i];
                 if (usedIds.has(p1.id)) continue;
                 let opponentIndex = -1;
-                for (let j = i + 1; j < activePlayers.length; j++) {
-                    let p2 = activePlayers[j];
+                for (let j = i + 1; j < playingPlayers.length; j++) {
+                    const p2 = playingPlayers[j];
                     if (usedIds.has(p2.id)) continue;
-                    if (!hasPlayed(p1.id, p2.id) && !isManualDraw(p1.id, p2.id)) { opponentIndex = j; break; }
+                    if (!hasPlayed(p1.id, p2.id)) { opponentIndex = j; break; }
                 }
                 if (opponentIndex !== -1) {
-                    let p2 = activePlayers[opponentIndex];
+                    const p2 = playingPlayers[opponentIndex];
                     pairings.push({ p1_id: p1.id, p2_id: p2.id });
                     usedIds.add(p1.id); usedIds.add(p2.id);
                 } else {
-                    for (let j = i + 1; j < activePlayers.length; j++) {
-                        if (!usedIds.has(activePlayers[j].id)) {
-                            let p2 = activePlayers[j];
+                    for (let j = i + 1; j < playingPlayers.length; j++) {
+                        if (!usedIds.has(playingPlayers[j].id)) {
+                            const p2 = playingPlayers[j];
                             pairings.push({ p1_id: p1.id, p2_id: p2.id });
                             usedIds.add(p1.id); usedIds.add(p2.id); break;
                         }
                     }
                 }
             }
+            return pairings;
+        }
 
-            return { pairings, safeActive: safePairs.flatMap(pair => [pair.p1, pair.p2]), leftoverSafe };
+        function worstRankForPlayerFullRound(targetId) {
+            const target = players.find(p => p.id === targetId);
+            if (!target) return 999;
+            const opp = findRealisticOpponent(targetId);
+            if (!opp) return 999;
+
+            const pairings = generatePairingsForTarget(targetId, opp.id);
+
+            let sim = players.map(p => ({ ...p }));
+            const tS = sim.find(p => p.id === targetId);
+            const oS = sim.find(p => p.id === opp.id);
+            tS.points += 1;
+            oS.points += 1;
+
+            for (const pair of pairings) {
+                const p1 = sim.find(p => p.id === pair.p1_id);
+                const p2 = sim.find(p => p.id === pair.p2_id);
+                if (!p1 || !p2) continue;
+
+                let bestRank = -1;
+                let bestIssue = null;
+
+                for (const issue of [0, 1, 2]) {
+                    if (issue === 0) p1.points += 3;
+                    else if (issue === 1) p2.points += 3;
+                    else { p1.points += 1; p2.points += 1; }
+
+                    const temp = sim.map(x => ({ ...x })).sort(sortPlayers);
+                    const rank = temp.findIndex(x => x.id === targetId) + 1;
+
+                    if (issue === 0) p1.points -= 3;
+                    else if (issue === 1) p2.points -= 3;
+                    else { p1.points -= 1; p2.points -= 1; }
+
+                    if (rank > bestRank) { bestRank = rank; bestIssue = issue; }
+                }
+
+                if (bestIssue === 0) p1.points += 3;
+                else if (bestIssue === 1) p2.points += 3;
+                else { p1.points += 1; p2.points += 1; }
+            }
+
+            sim.sort(sortPlayers);
+            return sim.findIndex(p => p.id === targetId) + 1;
+        }
+
+        function getSafePlayers() {
+            const safe = new Set();
+            players.forEach(p => {
+                const rank = worstRankForPlayerFullRound(p.id);
+                if (rank <= 8) safe.add(p.id);
+            });
+            return safe;
+        }
+
+        function resolveOpponent() {
+            if (opponentId !== null) return players.find(p => p.id === opponentId) || null;
+            if (myPlayerId === null) return null;
+            return findRealisticOpponent(myPlayerId);
         }
 
         function evalForPlayerWithOutcome(meId, oppId, myOutcome) {
             const me = players.find(p => p.id === meId);
             const opp = players.find(p => p.id === oppId);
-            if (!me || !opp) return { rankB: 999, simB: [], outcomesB: [], pairings: [], safeActive: [] };
+            if (!me || !opp) return { rankB: 999, simB: [], outcomesB: [], pairings: [] };
 
             let myPts = me.points;
             let oppPts = opp.points;
@@ -659,23 +839,10 @@
             else if (myOutcome === 'draw') { myPts += 1; oppPts += 1; }
             else { myPts += 0; oppPts += 3; }
 
-            const safeIds = getSafePlayers();
-            const { pairings, safeActive } = generatePairings(meId, oppId, safeIds);
+            const pairings = generatePairingsForTarget(meId, oppId);
 
             function baseSim() {
                 let sim = players.map(p => ({ ...p }));
-                manualDraws.forEach(d => {
-                    let pA = sim.find(p => p.id === d.joueurA);
-                    let pB = sim.find(p => p.id === d.joueurB);
-                    if (pA) pA.points += 1;
-                    if (pB) pB.points += 1;
-                });
-                // Safe appariés : 1 point chacun
-                safeActive.forEach(p => {
-                    let sp = sim.find(x => x.id === p.id);
-                    if (sp) sp.points += 1;
-                });
-                // myId et oppId : points selon l'issue
                 let meS = sim.find(p => p.id === meId);
                 let oppS = sim.find(p => p.id === oppId);
                 meS.points = myPts;
@@ -725,7 +892,7 @@
             simB.sort(sortPlayers);
             const rankB = simB.findIndex(p => p.id === meId) + 1;
 
-            return { rankB, simB, outcomesB, pairings, safeActive };
+            return { rankB, simB, outcomesB, pairings };
         }
 
         function findImpactfulMatches(meId, oppId, myOutcome) {
@@ -739,21 +906,10 @@
             else if (myOutcome === 'draw') { myPts += 1; oppPts += 1; }
             else { myPts += 0; oppPts += 3; }
 
-            const safeIds = getSafePlayers();
-            const { pairings, safeActive } = generatePairings(meId, oppId, safeIds);
+            const pairings = generatePairingsForTarget(meId, oppId);
 
             function computeSimWithOverrides(overrides) {
                 let sim = players.map(p => ({ ...p }));
-                manualDraws.forEach(d => {
-                    let pA = sim.find(p => p.id === d.joueurA);
-                    let pB = sim.find(p => p.id === d.joueurB);
-                    if (pA) pA.points += 1;
-                    if (pB) pB.points += 1;
-                });
-                safeActive.forEach(p => {
-                    let sp = sim.find(x => x.id === p.id);
-                    if (sp) sp.points += 1;
-                });
                 let meS = sim.find(p => p.id === meId);
                 let oppS = sim.find(p => p.id === oppId);
                 meS.points = myPts;
@@ -838,6 +994,7 @@
         }
 
         let currentOutcome = 'draw';
+        let pairingsVisible = false;
 
         function setOutcome(outcome) {
             currentOutcome = outcome;
@@ -847,11 +1004,14 @@
         function renderResultForOutcome() {
             const resultDiv = document.getElementById('result');
             if (myPlayerId === null) { resultDiv.innerHTML = '<p style="color:var(--danger); text-align:center; font-weight:bold;">Erreur : Indique qui tu es (bouton "Moi").</p>'; return; }
-            if (opponentId === null) { resultDiv.innerHTML = '<p style="color:var(--danger); text-align:center; font-weight:bold;">Erreur : Indique ton adversaire (bouton "Adversaire").</p>'; return; }
             if (players.length < 8) { resultDiv.innerHTML = '<p style="color:var(--danger); text-align:center;">Il faut au moins 8 joueurs.</p>'; return; }
 
-            const res = evalForPlayerWithOutcome(myPlayerId, opponentId, currentOutcome);
-            const { baseRank, impactful } = findImpactfulMatches(myPlayerId, opponentId, currentOutcome);
+            const opp = resolveOpponent();
+            if (!opp) { resultDiv.innerHTML = '<p style="color:var(--danger); text-align:center;">Impossible de déterminer un adversaire.</p>'; return; }
+            const oppAuto = (opponentId === null);
+
+            const res = evalForPlayerWithOutcome(myPlayerId, opp.id, currentOutcome);
+            const { baseRank, impactful } = findImpactfulMatches(myPlayerId, opp.id, currentOutcome);
 
             let verdictClass, verdictText;
             if (baseRank <= 8) { verdictClass = 'safe'; verdictText = '✅ Top 8 dans le pire cas'; }
@@ -861,7 +1021,7 @@
             function buildRankingHTML(ranking, title) {
                 let html = `<div class="scenario-box"><h4>${title}</h4><ul>`;
                 ranking.slice(0, 10).forEach((p, index) => {
-                    let isMe = (p.id === myPlayerId); let isOpp = (p.id === opponentId);
+                    let isMe = (p.id === myPlayerId); let isOpp = (p.id === opp.id);
                     let highlight = isMe ? 'font-weight:bold; color:var(--primary);' : (isOpp ? 'font-weight:bold; color:var(--warning);' : '');
                     let label = isMe ? ' (Toi)' : (isOpp ? ' (Adversaire)' : '');
                     html += `<li style="${highlight}">${index+1}. ${p.nom}${label} - ${p.points} pts (OMW: ${p.omw.toFixed(1)}%)</li>`;
@@ -899,6 +1059,9 @@
                     <button class="outcome-btn ${currentOutcome === 'draw' ? 'active' : ''}" onclick="setOutcome('draw')">Draw (ID)</button>
                     <button class="outcome-btn ${currentOutcome === 'loss' ? 'active' : ''}" onclick="setOutcome('loss')">Défaite</button>
                 </div>
+                <p style="text-align:center; font-size:0.9rem; color:#666;">
+                    Adversaire : <strong>${opp.nom}</strong>${oppAuto ? ' <em>(déduit par rang adjacent)</em>' : ''}
+                </p>
                 <div class="verdict ${verdictClass}">${verdictText}</div>
                 <p style="text-align:center;">Avec une <strong>${outcomeLabels[currentOutcome]}</strong>, tu passes à <strong>${myPts} points</strong>.</p>
                 <p style="text-align:center; font-size:0.9rem; color:#666;">
@@ -914,10 +1077,16 @@
             document.querySelectorAll('.pairings-box').forEach(el => el.style.display = 'none');
         }
 
+        function togglePairings() {
+            pairingsVisible = !pairingsVisible;
+            document.querySelectorAll('.pairings-box').forEach(el => {
+                el.style.display = pairingsVisible ? 'block' : 'none';
+            });
+        }
+
         function calculer() {
             try {
                 if (myPlayerId === null) { document.getElementById('result').innerHTML = '<p style="color:var(--danger); text-align:center; font-weight:bold;">Erreur : Indique qui tu es (bouton "Moi").</p>'; return; }
-                if (opponentId === null) { document.getElementById('result').innerHTML = '<p style="color:var(--danger); text-align:center; font-weight:bold;">Erreur : Indique ton adversaire (bouton "Adversaire").</p>'; return; }
                 if (players.length < 8) { document.getElementById('result').innerHTML = '<p style="color:var(--danger); text-align:center;">Il faut au moins 8 joueurs.</p>'; return; }
                 renderResultForOutcome();
             } catch (e) {
@@ -937,9 +1106,7 @@
                 const limit = showAllInAnalysis ? players.length : Math.min(players.length, 16);
 
                 players.slice(0, limit).forEach(p => {
-                    let opp = players.find(o => o.id !== p.id && o.rank === (p.rank || 0) + 1);
-                    if (!opp) opp = players.find(o => o.id !== p.id && o.rank === (p.rank || 0) - 1);
-                    if (!opp) opp = players.find(o => o.id !== p.id);
+                    const opp = findRealisticOpponent(p.id);
                     if (!opp) return;
 
                     const res = evalForPlayerWithOutcome(p.id, opp.id, 'draw');
@@ -976,9 +1143,15 @@
             }
         }
 
-        renderPlayers();
-        renderMatchups();
-        renderManualDraws();
+        // --- Initialisation ---
+        try {
+            renderPlayers();
+            renderAllMatchups();
+            renderMatrix();
+            updateMissingBanner();
+        } catch (e) {
+            console.error('Erreur init :', e);
+        }
 
         const debugBtn = document.createElement('button');
         debugBtn.textContent = 'Afficher/Masquer le texte OCR';
