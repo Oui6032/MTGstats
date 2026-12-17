@@ -26,8 +26,7 @@
         .type-editor { margin-top: 1rem; }
         .type-editor table { margin-top: 0.25rem; }
         .type-editor input { width: 70px; }
-        
-        /* Style spécifique pour la case en haut à gauche du tableau à double entrée */
+
         .corner-cell {
             background: #e0e0e0 !important;
             font-weight: bold;
@@ -36,7 +35,6 @@
             border: 1px solid #999;
         }
 
-        /* Bouton retour */
         .back-btn {
             display: inline-flex;
             align-items: center;
@@ -51,13 +49,9 @@
             margin-bottom: 1.5rem;
             transition: background 0.2s, box-shadow 0.2s;
         }
-        .back-btn:hover {
-            background: #f0f0f0;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
+        .back-btn:hover { background: #f0f0f0; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
         .back-btn svg { width: 1em; height: 1em; }
 
-        /* Logo cliquable dans le titre */
         h1 { display: flex; align-items: center; gap: 0.75rem; }
         .mana-logo-link {
             display: inline-flex;
@@ -71,6 +65,19 @@
         }
         .mana-logo-link:hover { transform: scale(1.1); }
         .mana-logo-link img { width: 100%; height: 100%; object-fit: contain; }
+
+        .commander-choice {
+            margin-top: 0.75rem;
+            background: #fff;
+            border: 1px solid #e1e4e8;
+            border-radius: 8px;
+            padding: 0.75rem;
+            font-family: system-ui, sans-serif;
+        }
+        .commander-choice .choice-title { font-weight: bold; margin-bottom: 0.5rem; }
+        .commander-choice label { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.25rem; cursor: pointer; border-radius: 4px; }
+        .commander-choice label:hover { background: #f5f5f5; }
+        .commander-choice button { margin-top: 0.6rem; padding: 0.5rem 1rem; font-size: 0.9rem; }
     </style>
 </head>
 <body>
@@ -89,9 +96,13 @@
         Analyseur de Deck Moxfield
     </h1>
 
-    <p>Collez le lien de votre deck Moxfield pour lancer l'analyse.</p>
+    <p>Collez le lien de votre deck Moxfield OU une decklist texte pour lancer l'analyse.</p>
     <input type="text" id="deckUrl" placeholder="Lien Moxfield ici...">
-    <button onclick="analyserDeck()">Analyser</button>
+    <button onclick="analyserDeck()">Analyser (lien)</button>
+
+    <textarea id="deckTxt" placeholder="4 Lightning Bolt&#10;2 Counterspell&#10;..." style="width:100%; height:150px; margin-top:1rem; padding:0.6rem; font-family:monospace; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;"></textarea>
+    <button onclick="analyserTxt()">Analyser (decklist texte)</button>
+
     <div id="result">En attente de la decklist et du lancement de l'analyse...</div>
 
     <script>
@@ -111,7 +122,8 @@
                 return;
             }
             const deckId = match[1];
-            const apiUrl = `https://moxfield-proxy.oui6032.workers.dev/?deckId=${deckId}`;            const controller = new AbortController();
+            const apiUrl = `https://moxfield-proxy.oui6032.workers.dev/?deckId=${deckId}`;
+            const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 8000);
 
             try {
@@ -136,7 +148,11 @@
                     const qty = entry.quantity || 1;
                     totalCartes += qty;
 
-                    const typeLine = entry.card?.type_line || '';
+                    // Pour une DFC, Moxfield fournit card_faces ; on prend la face avant
+                    let typeLine = entry.card?.type_line || '';
+                    if (entry.card?.card_faces && entry.card.card_faces.length > 0) {
+                        typeLine = entry.card.card_faces[0].type_line || typeLine;
+                    }
 
                     typesRecherches.forEach(type => {
                         const regex = new RegExp(`\\b${type}\\b`, 'i');
@@ -165,6 +181,277 @@
             }
         }
 
+        // ---------- Lecture d'une decklist TXT ----------
+        function detecterSection(l) {
+            const s = l.trim().toLowerCase().replace(/[:.]$/, '');
+            if (/^(commander|commandant)$/.test(s)) return 'commander';
+            if (/^sideboard$/.test(s)) return 'sideboard';
+            if (/^(deck|mainboard|main|decklist)$/.test(s)) return 'main';
+            return null;
+        }
+
+        // Nettoie une ligne Moxfield : "1 Sink into Stupor / Soporific Springs (MH3) 241"
+        // → { qty: 1, nom: "Sink into Stupor", nomComplet: "Sink into Stupor // Soporific Springs" }
+        function parseCarte(l) {
+            const m = l.match(/^(\d+)\s+(.+)$/);
+            if (!m) return null;
+            const qty = parseInt(m[1]);
+            let nom = m[2].trim();
+
+            // Retire le suffixe " (SET) num" ou " (SET) nump" en fin de ligne
+            nom = nom.replace(/\s+\([A-Z0-9]+\)\s+\S+$/i, '').trim();
+
+            // DFC : "FaceA / FaceB" ou "FaceA // FaceB"
+            let nomFront = nom;
+            let nomComplet = nom;
+
+            const dfcMatch = nom.match(/^(.+?)\s*(\/\/|\/)\s*(.+)$/);
+            if (dfcMatch) {
+                nomFront = dfcMatch[1].trim();
+                nomComplet = `${dfcMatch[1].trim()} // ${dfcMatch[3].trim()}`;
+            }
+
+            return { qty, nom: nomFront, nomComplet };
+        }
+
+        function parserDeckTxt(txt) {
+            const lignes = txt.split(/\r?\n/);
+            let section = 'main';
+            const cartesMain = [];
+            const cartesSideboard = [];
+            let commander = null;
+
+            for (let i = 0; i < lignes.length; i++) {
+                const l = lignes[i].trim();
+                if (!l) continue;
+
+                const nouvelleSection = detecterSection(l);
+                if (nouvelleSection) { section = nouvelleSection; continue; }
+
+                const carte = parseCarte(l);
+                if (!carte) continue;
+
+                if (section === 'commander') {
+                    if (!commander) commander = carte;
+                    continue;
+                }
+                if (section === 'sideboard') {
+                    cartesSideboard.push(carte);
+                    continue;
+                }
+                cartesMain.push(carte);
+            }
+
+            return { cartesMain, cartesSideboard, commander };
+        }
+
+        // Détecte, dans le sideboard, une carte isolée (séparée par une ligne vide) = candidat commander
+        function detecterCommanderIsole(txt) {
+            const lignes = txt.split(/\r?\n/);
+            let enSideboard = false;
+            const sideboardLignes = [];
+            for (const ligne of lignes) {
+                const l = ligne.trim();
+                const sec = detecterSection(l);
+                if (sec === 'sideboard') { enSideboard = true; continue; }
+                if (sec === 'main') { enSideboard = false; continue; }
+                if (enSideboard) sideboardLignes.push(l);
+            }
+            const groupes = [];
+            let courant = [];
+            for (const l of sideboardLignes) {
+                if (!l) {
+                    if (courant.length > 0) { groupes.push(courant); courant = []; }
+                    continue;
+                }
+                const c = parseCarte(l);
+                if (c) courant.push(c);
+            }
+            if (courant.length > 0) groupes.push(courant);
+
+            const candidats = [];
+            groupes.forEach(g => {
+                if (g.length === 1 && g[0].qty === 1) candidats.push(g[0]);
+            });
+            return candidats;
+        }
+
+        async function analyserTxt() {
+            const txt = document.getElementById('deckTxt').value;
+            const resultDiv = document.getElementById('result');
+            if (!txt.trim()) { resultDiv.textContent = 'Collez une decklist.'; return; }
+
+            const { cartesMain, cartesSideboard, commander } = parserDeckTxt(txt);
+
+            if (cartesMain.length === 0 && cartesSideboard.length === 0) {
+                resultDiv.textContent = 'Aucune carte reconnue. Format attendu : "4 Lightning Bolt".';
+                resultDiv.classList.add('error');
+                return;
+            }
+
+            // Cas 1 : section Commander explicite
+            if (commander) {
+                await finaliserAnalyseTxt(cartesMain, commander);
+                document.getElementById('deckTxt').value = '';
+                return;
+            }
+
+            // Cas 2 : commander candidat isolé dans le sideboard
+            const candidats = detecterCommanderIsole(txt);
+
+            if (candidats.length === 0) {
+                await finaliserAnalyseTxt(cartesMain, null);
+                document.getElementById('deckTxt').value = '';
+                return;
+            }
+
+            if (candidats.length === 1) {
+                await finaliserAnalyseTxt(cartesMain, candidats[0]);
+                document.getElementById('deckTxt').value = '';
+                return;
+            }
+
+            // Plusieurs candidats → on demande à l'utilisateur de choisir
+            afficherChoixCommander(candidats, cartesMain, cartesSideboard);
+        }
+
+        function afficherChoixCommander(candidats, cartesMain, cartesSideboard) {
+            const resultDiv = document.getElementById('result');
+            let html = `<div class="commander-choice">`;
+            html += `<div class="choice-title">Plusieurs commandants possibles dans le sideboard. Choisissez-en un :</div>`;
+            candidats.forEach((c, i) => {
+                html += `<label><input type="radio" name="commanderChoice" value="${i}"> ${c.nom}</label>`;
+            });
+            html += `<button onclick="validerChoixCommander(${JSON.stringify(candidats).replace(/"/g, '&quot;')}, ${JSON.stringify(cartesMain).replace(/"/g, '&quot;')}, ${JSON.stringify(cartesSideboard).replace(/"/g, '&quot;')})">Valider</button>`;
+            html += `</div>`;
+            resultDiv.innerHTML = html;
+        }
+
+        async function validerChoixCommander(candidats, cartesMain, cartesSideboard) {
+            const sel = document.querySelector('input[name="commanderChoice"]:checked');
+            if (!sel) { alert('Choisissez un commandant.'); return; }
+            const idx = parseInt(sel.value);
+            const choix = candidats[idx];
+            await finaliserAnalyseTxt(cartesMain, choix);
+            document.getElementById('deckTxt').value = '';
+        }
+
+        async function finaliserAnalyseTxt(cartesMain, commander) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = 'Récupération des types via Scryfall...';
+            resultDiv.classList.remove('error');
+
+            // On récupère les types pour la main ET le commander (pour l'affichage),
+            // mais le commander n'est pas compté dans les stats du deck.
+            const toutesCartes = cartesMain.slice();
+            if (commander) toutesCartes.push(commander);
+
+            let typeMap;
+            try {
+                typeMap = await fetchTypesFromScryfall(toutesCartes);
+            } catch (e) {
+                resultDiv.textContent = `Erreur Scryfall : ${e.message}`;
+                resultDiv.classList.add('error');
+                return;
+            }
+
+            const typesRecherches = ['Battle', 'Planeswalker', 'Creature', 'Sorcery', 'Instant', 'Artifact', 'Enchantment', 'Land'];
+            const compteurs = {};
+            typesRecherches.forEach(t => compteurs[t] = 0);
+            let totalCartes = 0;
+            const nonTrouvees = [];
+
+            // Stats : uniquement la mainboard
+            for (const c of cartesMain) {
+                totalCartes += c.qty;
+                const typeLine = typeMap[c.nomComplet] || typeMap[c.nom] || '';
+                if (!typeLine) nonTrouvees.push(c.nom);
+                typesRecherches.forEach(type => {
+                    if (new RegExp(`\\b${type}\\b`, 'i').test(typeLine)) compteurs[type] += c.qty;
+                });
+            }
+
+            // Commander : type pour l'affichage uniquement
+            let commanderTypeLine = '';
+            if (commander) {
+                commanderTypeLine = typeMap[commander.nomComplet] || typeMap[commander.nom] || '';
+                if (!commanderTypeLine) nonTrouvees.push(commander.nom);
+            }
+
+            const format = commander ? 'commander' : 'inconnu';
+            const nomDeck = commander ? `Decklist TXT (${commander.nom})` : 'Decklist TXT';
+
+            deckStats = {
+                compteurs,
+                totalCartes,
+                typesRecherches,
+                data: { name: nomDeck, format },
+                commander: commander ? { nom: commander.nom, typeLine: commanderTypeLine } : null,
+            };
+            compteursModifies = { ...compteurs };
+            afficherResultats('play');
+
+            if (nonTrouvees.length > 0) {
+                const note = document.createElement('div');
+                note.className = 'error';
+                note.style.marginTop = '0.5rem';
+                note.textContent = `⚠️ Cartes non reconnues par Scryfall (comptées dans le total mais sans type) : ${nonTrouvees.join(', ')}`;
+                document.getElementById('result').prepend(note);
+            }
+        }
+
+        async function fetchTypesFromScryfall(cartes) {
+            const map = {};
+
+            const identifiants = [];
+            cartes.forEach(c => {
+                identifiants.push({ name: c.nomComplet });
+                if (c.nom !== c.nomComplet) {
+                    identifiants.push({ name: c.nom });
+                }
+            });
+
+            const uniques = [];
+            const vus = new Set();
+            identifiants.forEach(id => {
+                const key = id.name;
+                if (!vus.has(key)) { vus.add(key); uniques.push(id); }
+            });
+
+            for (let i = 0; i < uniques.length; i += 75) {
+                const batch = uniques.slice(i, i + 75);
+                const resp = await fetch('https://api.scryfall.com/cards/collection', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ identifiers: batch }),
+                });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+
+                (data.data || []).forEach(card => {
+                    // Pour une DFC, on prend le type_line de la face avant uniquement
+                    let typeLine;
+                    if (card.card_faces && card.card_faces.length > 0) {
+                        typeLine = card.card_faces[0].type_line || '';
+                    } else {
+                        typeLine = card.type_line || '';
+                    }
+                    if (!typeLine) return;
+
+                    const nomsPossibles = [
+                        card.name,
+                        card.name.split('//')[0].trim(),
+                        card.name.split('//')[1]?.trim(),
+                    ].filter(Boolean);
+
+                    nomsPossibles.forEach(n => { map[n] = typeLine; });
+                });
+            }
+
+            return map;
+        }
+
+        // ---------- Affichage des résultats ----------
         function afficherResultats(role) {
             if (!deckStats) return;
             const { compteurs, totalCartes, typesRecherches, data } = deckStats;
@@ -326,11 +613,14 @@
             }
 
             let html = `<strong>Deck :</strong> ${data.name || 'Sans nom'}<br>`;
-            // Affiche le format renvoyé par Moxfield, avec une majuscule initiale pour faire plus propre
+            if (deckStats.commander) {
+                html += `<strong>Commander :</strong> ${deckStats.commander.nom}${deckStats.commander.typeLine ? ` <span style="color:#666;">(${deckStats.commander.typeLine})</span>` : ''}<br>`;
+            }
             const formatAffiche = data.format 
                 ? data.format.charAt(0).toUpperCase() + data.format.slice(1) 
                 : 'Inconnu';
-            html += `<strong>Format :</strong> ${formatAffiche}<br><br>`;            html += `<strong>Total Mainboard :</strong> ${totalCartes} cartes<br><br>`;
+            html += `<strong>Format :</strong> ${formatAffiche}<br><br>`;
+            html += `<strong>Total Mainboard :</strong> ${totalCartes} cartes<br><br>`;
             html += `<div class="type-editor">`;
             html += `<strong>Nombre de cartes par type :</strong>`;
             html += `<table>`;
@@ -342,7 +632,6 @@
             html += `</table>`;
             html += `</div>`;
 
-            // Champs Min/Max déplacés ici, juste avant le tableau
             html += `<div class="mulligan-controls">`;
             html += `<span>On garde une main entre</span>`;
             html += `<input type="number" id="mulliganMin" min="0" max="7" value="${minGarde}" onchange="afficherResultats('${isDraw ? 'draw' : 'play'}')">`;
