@@ -66,6 +66,26 @@
         .mana-logo-link:hover { transform: scale(1.1); }
         .mana-logo-link img { width: 100%; height: 100%; object-fit: contain; }
 
+        .collapsible-section {
+            margin-bottom: 1.5rem;
+            background: #fff;
+            border: 1px solid #e1e4e8;
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+        }
+        .collapsible-section summary {
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.05rem;
+            outline: none;
+        }
+        .collapsible-section summary:hover { text-decoration: underline; }
+        .collapsible-section[open] summary { margin-bottom: 0.5rem; }
+        .tuto-content { font-size: 0.9rem; line-height: 1.5; color: #444; }
+        .tuto-content h3 { margin-top: 1rem; margin-bottom: 0.4rem; font-size: 1rem; }
+        .tuto-content ul, .tuto-content ol { padding-left: 1.4rem; margin: 0.4rem 0; }
+        .tuto-content li { margin-bottom: 0.35rem; }
+
         .commander-choice {
             margin-top: 0.75rem;
             background: #fff;
@@ -95,6 +115,35 @@
         </a>
         Analyseur de Deck Moxfield
     </h1>
+
+    <details class="collapsible-section">
+        <summary>📖 Tuto : comment ça marche ?</summary>
+        <div class="tuto-content">
+            <h3>À quoi ça sert ?</h3>
+            <p>Cet outil analyse une decklist Magic (via un lien Moxfield ou un copier-coller texte) et calcule les probabilités de <strong>pioche de terrains</strong> au fil des tours, en tenant compte des <strong>mulligans</strong> et de la <strong>stratégie de défausse</strong>. C'est utile pour évaluer la capacité de votre deck à land tout les tours.</p>
+
+            <h3>Comment l'utiliser ?</h3>
+            <ol>
+                <li><strong>Charger le deck</strong> : colle un lien Moxfield (ex. <code>https://moxfield.com/decks/XXXXXX</code>) et clique sur <em>Analyser (lien)</em>, OU colle une decklist texte au format MTGO ou Plain Text et clique sur <em>Analyser (decklist texte)</em>.</li>
+                <li><strong>Commander (format Commander)</strong> : si une section <code>Commander</code> existe, elle est lue. Sinon, si le sideboard contient une carte isolée (séparée par une ligne vide), elle est proposée comme commander. S'il y en a plusieurs, tu choisis. Le commander est affiché à part et n'est pas compté dans les stats du deck.</li>
+                <li><strong>Vérifier les types</strong> : le tableau « Nombre de cartes par type » peut être ajusté manuellement (utile si une carte n'est pas reconnue par Scryfall). Les stats se recalculent à chaque modification.</li>
+                <li><strong>Régler la stratégie de mulligan</strong> : choisis le nombre de terrains minimum et maximum acceptés dans une main gardée (par défaut 2 et 5).</li>
+                <li><strong>Choisir le rôle</strong> : <em>Play</em> (tu joues en premier, pas de pioche au tour 1) ou <em>Draw</em> (tu pioches au tour 1).</li>
+                <li><strong>Lire les résultats</strong> : probabilité qu'une main de 7 respecte les conditions, distribution des terrains dans la main gardée, probabilités de mulligan, et tableau <em>terrains × tours</em> (probabilité d'avoir joué k terrains au tour t).</li>
+            </ol>
+
+            <h3>Comment sont calculées les probabilités ?</h3>
+            <p>L'outil utilise la <strong>loi hypergéométrique</strong> pour modéliser les tirages sans remise. Pour les mulligans, il simule des London Mulligan : on garde une main si elle contient entre <em>min</em> et <em>max</em> terrains, sinon on remet des cartes (terrains en priorité si trop de terrains, non-terrains sinon) et on repioche. La 4e main est toujours gardée. Le tableau <em>terrains × tours</em> combine la distribution de la main gardée et les pioches successives.</p>
+
+            <h3>Limites</h3>
+            <ul>
+                <li>Le calcul suppose que tu joues un terrain par tour (pas de ramp, pas de rituels, pas de cartes qui cherchent des terrains).</li>
+                <li>Les types sont récupérés via l'API Scryfall. Si une carte n'est pas trouvée (nom mal orthographié, carte très récente), elle est comptée dans le total mais dans aucun type — tu peux corriger manuellement.</li>
+                <li>Pour une DFC (carte à deux faces), seul le type de la face avant est compté.</li>
+                <li>Le sideboard est ignoré, sauf le commander isolé en format Commander.</li>
+            </ul>
+        </div>
+    </details>
 
     <p>Collez le lien de votre deck Moxfield OU une decklist texte pour lancer l'analyse.</p>
     <input type="text" id="deckUrl" placeholder="Lien Moxfield ici...">
@@ -148,7 +197,6 @@
                     const qty = entry.quantity || 1;
                     totalCartes += qty;
 
-                    // Pour une DFC, Moxfield fournit card_faces ; on prend la face avant
                     let typeLine = entry.card?.type_line || '';
                     if (entry.card?.card_faces && entry.card.card_faces.length > 0) {
                         typeLine = entry.card.card_faces[0].type_line || typeLine;
@@ -190,18 +238,14 @@
             return null;
         }
 
-        // Nettoie une ligne Moxfield : "1 Sink into Stupor / Soporific Springs (MH3) 241"
-        // → { qty: 1, nom: "Sink into Stupor", nomComplet: "Sink into Stupor // Soporific Springs" }
         function parseCarte(l) {
             const m = l.match(/^(\d+)\s+(.+)$/);
             if (!m) return null;
             const qty = parseInt(m[1]);
             let nom = m[2].trim();
 
-            // Retire le suffixe " (SET) num" ou " (SET) nump" en fin de ligne
             nom = nom.replace(/\s+\([A-Z0-9]+\)\s+\S+$/i, '').trim();
 
-            // DFC : "FaceA / FaceB" ou "FaceA // FaceB"
             let nomFront = nom;
             let nomComplet = nom;
 
@@ -245,7 +289,6 @@
             return { cartesMain, cartesSideboard, commander };
         }
 
-        // Détecte, dans le sideboard, une carte isolée (séparée par une ligne vide) = candidat commander
         function detecterCommanderIsole(txt) {
             const lignes = txt.split(/\r?\n/);
             let enSideboard = false;
@@ -289,14 +332,12 @@
                 return;
             }
 
-            // Cas 1 : section Commander explicite
             if (commander) {
                 await finaliserAnalyseTxt(cartesMain, commander);
                 document.getElementById('deckTxt').value = '';
                 return;
             }
 
-            // Cas 2 : commander candidat isolé dans le sideboard
             const candidats = detecterCommanderIsole(txt);
 
             if (candidats.length === 0) {
@@ -311,7 +352,6 @@
                 return;
             }
 
-            // Plusieurs candidats → on demande à l'utilisateur de choisir
             afficherChoixCommander(candidats, cartesMain, cartesSideboard);
         }
 
@@ -341,8 +381,6 @@
             resultDiv.textContent = 'Récupération des types via Scryfall...';
             resultDiv.classList.remove('error');
 
-            // On récupère les types pour la main ET le commander (pour l'affichage),
-            // mais le commander n'est pas compté dans les stats du deck.
             const toutesCartes = cartesMain.slice();
             if (commander) toutesCartes.push(commander);
 
@@ -361,7 +399,6 @@
             let totalCartes = 0;
             const nonTrouvees = [];
 
-            // Stats : uniquement la mainboard
             for (const c of cartesMain) {
                 totalCartes += c.qty;
                 const typeLine = typeMap[c.nomComplet] || typeMap[c.nom] || '';
@@ -371,7 +408,6 @@
                 });
             }
 
-            // Commander : type pour l'affichage uniquement
             let commanderTypeLine = '';
             if (commander) {
                 commanderTypeLine = typeMap[commander.nomComplet] || typeMap[commander.nom] || '';
@@ -429,7 +465,6 @@
                 const data = await resp.json();
 
                 (data.data || []).forEach(card => {
-                    // Pour une DFC, on prend le type_line de la face avant uniquement
                     let typeLine;
                     if (card.card_faces && card.card_faces.length > 0) {
                         typeLine = card.card_faces[0].type_line || '';
@@ -616,8 +651,8 @@
             if (deckStats.commander) {
                 html += `<strong>Commander :</strong> ${deckStats.commander.nom}${deckStats.commander.typeLine ? ` <span style="color:#666;">(${deckStats.commander.typeLine})</span>` : ''}<br>`;
             }
-            const formatAffiche = data.format 
-                ? data.format.charAt(0).toUpperCase() + data.format.slice(1) 
+            const formatAffiche = data.format
+                ? data.format.charAt(0).toUpperCase() + data.format.slice(1)
                 : 'Inconnu';
             html += `<strong>Format :</strong> ${formatAffiche}<br><br>`;
             html += `<strong>Total Mainboard :</strong> ${totalCartes} cartes<br><br>`;

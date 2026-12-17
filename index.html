@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Outils Magic</title>
+    <title>MTGStats</title>
     <style>
         body { 
             font-family: system-ui, sans-serif; 
-            max-width: 900px; /* Un peu plus large pour 3 cartes */
+            max-width: 900px;
             margin: 3rem auto; 
             padding: 0 1rem; 
             background: #f9f9f9; 
@@ -19,12 +19,16 @@
             align-items: center; 
             gap: 0.75rem; 
         }
-        p { 
-            color: #555; 
-            margin-bottom: 2rem; 
+        .intro {
+            color: #555;
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+            max-width: 700px;
         }
+        .intro strong { color: #333; }
+        .intro a { color: #0366d6; text-decoration: none; }
+        .intro a:hover { text-decoration: underline; }
         
-        /* Grille adaptable : 1 colonne sur mobile, 3 sur desktop */
         .cards { 
             display: grid; 
             grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
@@ -49,16 +53,15 @@
         a.card h2 { 
             margin: 0 0 0.5rem; 
             font-size: 1.2rem; 
-            color: #2ea44f; /* Un peu de couleur pour les titres */
+            color: #2ea44f;
         }
         a.card p { 
             margin: 0; 
             font-size: 0.9rem; 
             color: #666; 
-            flex-grow: 1; /* Pousse le contenu pour que les cartes aient la même hauteur */
+            flex-grow: 1;
         }
         
-        /* Logo */
         .mana-logo {
             display: inline-flex;
             align-items: center;
@@ -72,6 +75,15 @@
             height: 100%;
             object-fit: contain;
         }
+
+        footer {
+            margin-top: 3rem;
+            font-size: 0.85rem;
+            color: #888;
+            text-align: center;
+        }
+        footer a { color: #0366d6; text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
     </style>
 </head>
 <body>
@@ -79,15 +91,18 @@
         <span class="mana-logo">
             <img src="logo.png" alt="Logo Magic 5 couleurs">
         </span>
-        Outils Magic
+        MTGStats
     </h1>
-    <p>Choisissez un outil :</p>
-    
+
+    <p class="intro">
+        Bienvenue sur <strong>MTGStats</strong>, un ensemble de petits outils statistiques pensés pour les joueurs de Magic: The Gathering, en particulier en <strong>Duel Commander</strong> et en tournoi. 
+        Chaque outil est autonome, fonctionne dans votre navigateur, et ne stocke aucune donnée : tout est calculé localement.
+    </p>
+
     <div class="cards">
         <a class="card" href="analyseur.html">
-            <h2>Analyseur de deck Moxfield</h2>
-            <p>Extrait les données d'une decklist Moxfield, calcule les types, les probabilités de main, les mulligans et le tableau terrains × tours.</p>
-        </a>
+            <h2>Analyseur de decklist</h2>
+            <p>Analyse vos chances de land tous les tours, en tenant compte des mulligans et autres statistiques sur vos decks.</p>        </a>
         <a class="card" href="hypergeometrique.html">
             <h2>Calculateur hypergéométrique multivarié</h2>
             <p>Calcule la probabilité de tirer des quantités dans plusieurs catégories (terrains, créatures, sorts, etc.) dans une main de n cartes.</p>
@@ -96,6 +111,14 @@
             <h2>Probabilité Sphinx's Approach</h2>
             <p>Calculez la probabilité exacte de piocher toutes vos wincons avant de ne plus avoir de cartes à défausser.</p>
         </a>
+        <a class="card" href="top8.html">
+            <h2>Calculateur Top 8 (ID)</h2>
+            <p>Scannez le classement Companion ou importez un CSV, indiquez qui vous êtes, et découvrez si vous pouvez faire un ID à la dernière ronde pour rester dans le Top 8.</p>
+        </a>
     </div>
+
+    <footer>
+        MTGStats — fonctionne hors ligne, aucune donnée envoyée. Code open source sur <a href="https://github.com/Oui6032/" target="_blank" rel="noopener">GitHub</a>.
+    </footer>
 </body>
 </html>
