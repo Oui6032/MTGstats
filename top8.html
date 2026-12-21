@@ -998,11 +998,11 @@
                     const status = st.court, statusClass = { safe: 'status-safe', bubble: 'status-bubble', out: 'status-out' }[st.cls];
 
                     html += `<tr>
-                        <td>#${p.rank || '?'}</td>
+                        <td>${p.rank || '?'}</td>
                         <td>${p.nom}</td>
                         <td>${p.points}</td>
                         <td class="${statusClass}">${status}</td>
-                        <td>${formatPct(proba.p)}</td>
+                        <td>${formatPct(proba.p).replace(' %', '')}</td>
                         <td>${proba.median}e <span style="color: var(--muted); font-size: 0.85em;">(${proba.bas}–${proba.haut})</span></td>
                         <td>${baseRank}e</td>
                     </tr>`;
