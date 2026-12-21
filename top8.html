@@ -91,6 +91,12 @@
         .status-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9rem; }
         .status-table th, .status-table td { border: 1px solid var(--border); padding: 0.4rem; text-align: left; }
         .status-table th { background: #f0f0f0; }
+        .table-scroll { overflow-x: auto; }
+        @media (max-width: 600px) {
+            #result { padding: 0.75rem; }
+            .status-table { font-size: 0.8rem; }
+            .status-table th, .status-table td { padding: 0.3rem 0.25rem; }
+        }
         .status-safe { color: var(--primary); font-weight: bold; }
         .status-bubble { color: var(--warning); font-weight: bold; }
         .status-out { color: var(--danger); font-weight: bold; }
@@ -981,7 +987,7 @@
                 if (players.length < 8) { resultDiv.innerHTML = '<p style="color:var(--danger); text-align:center;">Il faut au moins 8 joueurs.</p>'; return; }
 
                 let html = `<h3>Analyse des joueurs (peuvent-ils ID ?)</h3>`;
-                html += `<table class="status-table"><tr><th>Rang</th><th>Joueur</th><th>Pts</th><th>Statut (ID)</th><th>% Top 8</th><th>Rang probable</th><th>Pire cas</th></tr>`;
+                html += `<div class="table-scroll"><table class="status-table"><tr><th title="Rang actuel">#</th><th>Joueur</th><th>Pts</th><th>Statut (ID)</th><th title="Chances de finir Top 8, en %">Top 8 %</th><th title="Rang final probable (fourchette à 90 %)">Probable</th><th title="Pire rang réaliste après un ID">Pire</th></tr>`;
 
                 const limit = showAllInAnalysis ? players.length : Math.min(players.length, 16);
                 // Moins de tirages quand il y a beaucoup de joueurs à analyser, pour rester rapide
@@ -1008,7 +1014,7 @@
                     </tr>`;
                 });
 
-                html += `</table>`;
+                html += `</table></div>`;
 
                 if (players.length > 16 && !showAllInAnalysis) {
                     html += `<p class="info-note">Seuls les 16 premiers joueurs sont affichés pour éviter la surcharge.</p>`;
