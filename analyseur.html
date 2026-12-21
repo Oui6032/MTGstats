@@ -37,13 +37,6 @@
         .type-editor table { margin-top: 0.25rem; }
         .type-editor input { width: 70px; }
         .corner-cell { background: #e0e0e0 !important; font-weight: bold; vertical-align: middle; padding: 8px 12px; border: 1px solid #999; color: #333 !important; }
-        .back-btn { display: inline-flex; align-items: center; gap: 0.4rem; background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 0.5rem 1rem; border-radius: 6px; text-decoration: none; font-size: 0.95rem; margin-bottom: 1.5rem; transition: background 0.2s, box-shadow 0.2s; }
-        .back-btn:hover { background: var(--accent-bg); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .back-btn svg { width: 1em; height: 1em; }
-        h1 { display: flex; align-items: center; gap: 0.75rem; }
-        .mana-logo-link { display: inline-flex; align-items: center; justify-content: center; width: 2em; height: 2em; flex-shrink: 0; text-decoration: none; transition: transform 0.2s; }
-        .mana-logo-link:hover { transform: scale(1.1); }
-        .mana-logo-link img { width: 100%; height: 100%; object-fit: contain; }
         .collapsible-section { margin-bottom: 1.5rem; background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; }
         .collapsible-section summary { cursor: pointer; font-weight: bold; font-size: 1.05rem; outline: none; }
         .collapsible-section summary:hover { text-decoration: underline; }
@@ -139,6 +132,7 @@
         @keyframes tourner { to { transform: rotate(360deg); } }
         .chart-tooltip { position: absolute; background: var(--table-head); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; font-size: 0.8rem; pointer-events: none; white-space: nowrap; z-index: 10; }
     </style>
+    <link rel="icon" type="image/png" href="favicon.png">
     <link rel="stylesheet" href="theme.css">
 </head>
 <body class="dark">
@@ -198,11 +192,15 @@
                 <li><strong>Simple / Profond</strong> : Simple affiche une fourchette « borne basse – borne haute ». La vraie valeur (Profond) est toujours dedans. <em>Borne basse</em> = tout au pire : <em>maybe</em> engagés, cycleurs/Tithe/Land Grant/Reflecting Pool ne produisent rien, filter lands = {C} seulement, verges = couleur de base seulement. <em>Borne haute</em> = tout au mieux : seuls les terrains <em>always</em> arrivent engagés ; <em>maybe</em>, cycleurs, Tithe et Land Grant dégagés, conditions remplies. <strong>Profond</strong> : tap réel, conditions vérifiées, coût de landcycling, filter en chaîne, reflecting pool. Dans tous les cas, chaque terrain produit 1 mana (sauf sol lands et bouncelands, voir plus bas), les terrains posés avant ce tour sont choisis au mieux parmi ceux piochés, et un coût hybride est payable si l'une de ses couleurs l'est.</li>
                 <li><strong>Terrains</strong> : les terrains <em>always</em> posés le tour où ils arrivent ne produisent pas de mana ce tour-là. Les <em>maybe</em> : condition réelle (profond), engagés (borne basse) ou dégagés (borne haute).</li>
                 <li><strong>Distinction avant / ce tour</strong> : terrains posés avant dégagés ; terrains posés ce tour subissent le tap.</li>
-                <li><strong>Sol lands</strong> (Ancient Tomb, Crystal Vein…) : 2 manas pour une seule pose de terrain, dès le tour où ils sont posés. <em>Temple of the False God</em> : 2 manas seulement avec 5 terrains en jeu, sinon rien (la borne haute ignore cette condition). <em>City of Traitors</em> : 2 manas. Elle est sacrifiée quand on pose un autre terrain, mais on peut l'engager en réponse. On ne peut donc en garder qu'une en jeu, posée en dernier avant ce tour (la borne haute ignore cette limite). Eldrazi Temple et les terrains dont le mana est réservé à certains sorts restent à 1 mana.</li>
+                <li><strong>Sol lands</strong> (Ancient Tomb, Crystal Vein…) : 2 manas pour une seule pose de terrain, dès le tour où ils sont posés. <em>Temple of the False God</em> : 2 manas seulement avec 5 terrains en jeu, sinon rien (la borne haute ignore cette condition). <em>City of Traitors</em> : 2 manas. Elle est sacrifiée quand on pose un autre terrain, mais on peut l'engager en réponse. On ne peut donc en garder qu'une en jeu, posée en dernier avant ce tour (la borne haute ignore cette limite). <em>Peat Bog, Hickory Woodlot</em> : 2 manas, arrivent engagés. Eldrazi Temple et les terrains dont le mana est réservé à certains sorts restent à 1 mana.</li>
                 <li><strong>Bouncelands</strong> (Simic Growth Chamber, Guildless Commons, Coral Atoll…) : arrivent engagées et renvoient un terrain en main. Posée avant ce tour, une bounceland donne ses 2 manas ; le terrain renvoyé quitte le jeu et ne produit plus rien, sauf si on le rejoue (avec une autre pose de terrain). Il faut un autre terrain à renvoyer. Posée ce tour, elle ne donne rien. Le nombre de terrains en jeu en tient compte (fastlands, Temple of the False God).</li>
                 <li><strong>Filter lands</strong> : profond = {C}, ou une de ses couleurs si un autre terrain pioché produit une de ces couleurs ; simple = {C} (bas) / ses couleurs (haut).</li>
                 <li><strong>Verges</strong> : profond = couleur de base + couleur conditionnelle si le type requis est pioché ; simple = couleur de base (bas) / les deux (haut).</li>
-                <li><strong>Checklands</strong> : profond = <em>maybe</em> avec condition (type requis parmi les autres terrains piochés) ; simple = engagé (bas) / dégagé (haut).</li>
+                <li><strong>Checklands</strong> : profond = <em>maybe</em> avec condition (type requis parmi les autres terrains piochés) ; simple = engagé (bas) / dégagé (haut). Même chose pour les terrains qui demandent des terrains de base (Cinder Glade, Vernal Fen : 2 ; Ba Sing Se : 1).</li>
+                <li><strong>Fastlands, slowlands et autres conditions</strong> (profond ; simple = engagé en bas, dégagé en haut) : fastlands (Blackcleave Cliffs) dégagées avec au plus 2 autres terrains en jeu ; slowlands (Deserted Beach) avec au moins 2 autres terrains ; Hall of Storm Giants, Den of the Bugbear, Hive of the Eye Tyrant avec au plus 1 autre terrain ; Mystic Sanctuary avec 3 autres Îles parmi les terrains piochés ; Starting Town seulement s'il est posé à l'un des 3 premiers tours.</li>
+                <li><strong>Nimbus Maze</strong> : {C}, plus {W} si une Île est piochée et {U} si une Plaine est piochée. <strong>Dark Fortress</strong> : {C}, plus {B} ou {R} le tour où elle arrive ou si un terrain de base est pioché. Simple = {C} (bas) / toutes ses couleurs (haut).</li>
+                <li><strong>Dryad Arbor</strong> : comptée comme un terrain engagé le tour où elle arrive (mal d'invocation).</li>
+                <li><strong>« N'importe quelle couleur » sous condition</strong> : Talon Gates of Madara (il faut payer {1}) et Abundant Countryside (réservé aux créatures) comptent pour {C} seulement. Nykthos, Lazotep Quarry et Phyrexian Tower (il faut payer {2} ou sacrifier une créature) comptent aussi pour {C} seulement.</li>
                 <li><strong>Reflecting Pool / Cactus Preserve</strong> : profond = couleurs produites par les autres terrains piochés (jamais C) ; simple = rien (bas) / toutes couleurs de l'identité (haut).</li>
                 <li><strong>Cycleurs LoTR</strong> (Lórien Revealed, Troll of Khazad-dûm, Generous Ent, Oliphaunt, Eagles of the North) : profond = coût <code>{1}</code> payé par un terrain déjà en jeu, terrain cherché dégagé toutes couleurs ; simple = rien (bas) / terrain dégagé gratuit (haut).</li>
                 <li><strong>Tithe</strong> : profond = coût <code>{W}</code> payé par un terrain déjà en jeu, terrain cherché dégagé toutes couleurs ; simple = rien (bas) / terrain dégagé gratuit (haut).</li>
@@ -723,6 +721,12 @@
                 return { tap: 'never', conditional: false, colors: allColors, conditions: { isLandGrant: true }, snow: false, landcyclingCost: null };
             }
 
+            // Couleurs seulement en sacrifiant une créature (Lazotep Quarry, Phyrexian Tower) ou en payant
+            // {2} (Nykthos) : comptés comme un simple terrain {C} dégagé.
+            if (/^\{t\}: add \{c\}\.$/m.test(oracle) && (/\{t\}, sacrifice a creature: add/.test(oracle) || /\{\d+\}, \{t\}: choose a color/.test(oracle))) {
+                return { tap: 'never', conditional: false, colors: ['C'], conditions: null, snow, landcyclingCost: null };
+            }
+
             // Urborg / Yavimaya : « each land is a Swamp/Forest in addition to its other land types »
             const donneType = oracle.match(/each land is an? (plains|island|swamp|mountain|forest) in addition/);
             if (donneType) {
@@ -779,6 +783,10 @@
                     return { tap: 'never', conditional: false, colors: ['C'], conditions: null, snow, landcyclingCost: null };
                 }
                 const engage = /enters (?:the battlefield )?tapped\./.test(oracle); // Pit of Offerings (pas Starting Town : « unless »)
+                // Starting Town : dégagé seulement s'il est posé à l'un de nos 3 premiers tours
+                if (/enters tapped unless it's your first, second, or third turn/.test(oracle)) {
+                    return { tap: 'maybe', conditional: false, colors: cinqCouleurs, conditions: { needTurnMax: 3 }, snow, landcyclingCost: null };
+                }
                 return { tap: engage ? 'always' : 'never', conditional: false, colors: oracle.includes('color identity') ? allColors : cinqCouleurs, conditions: null, snow, landcyclingCost: null };
             }
             if (oracle.includes('pay 2 life')) {
@@ -794,14 +802,30 @@
                 return { tap: 'always', conditional: false, colors: cols.length > 0 ? cols : ['C'], conditions: null, snow, landcyclingCost: null };
             }
 
-            const lignesAdd = oracle.split('\n').map(l => l.match(/^\{t\}: add \{([wubrg])\}\.(.*)$/)).filter(Boolean);
-            if (lignesAdd.length === 2 && lignesAdd.some(m => m[2].includes('activate only if you control'))) {
-                const base = lignesAdd.find(m => !m[2].includes('activate only if'));
-                const cond = lignesAdd.find(m => m[2].includes('activate only if'));
-                if (base) {
-                    const b = base[1].toUpperCase(), c = cond[1].toUpperCase();
-                    return { tap: 'never', conditional: true, colors: [b, c], conditions: { baseColors: [b], condColors: { [c]: { need: extractNeedTypes(cond[2]) } } }, snow, landcyclingCost: null };
-                }
+            // Verges (Floodfarm Verge : {W} ; {U} si vous contrôlez une Plaine ou une Île),
+            // Nimbus Maze ({C} ; {W} si vous contrôlez une Île ; {U} si vous contrôlez une Plaine)
+            const lignesAdd = oracle.split('\n').map(l => l.match(/^\{t\}: add \{([wubrgc])\}\.(.*)$/)).filter(Boolean);
+            const lignesBase = lignesAdd.filter(m => !m[2].includes('activate only if'));
+            const lignesCond = lignesAdd.filter(m => m[2].includes('activate only if you control'));
+            if (lignesBase.length >= 1 && lignesCond.length >= 1 && lignesBase.length + lignesCond.length === lignesAdd.length) {
+                const baseColors = lignesBase.map(m => m[1].toUpperCase());
+                const condColors = {};
+                lignesCond.forEach(m => { condColors[m[1].toUpperCase()] = { need: extractNeedTypes(m[2]) }; });
+                return { tap: 'never', conditional: true, colors: [...new Set([...baseColors, ...Object.keys(condColors)])], conditions: { baseColors, condColors }, snow, landcyclingCost: null };
+            }
+            // Dark Fortress : {C} ; {B} ou {R} si ce terrain est arrivé ce tour ou si vous contrôlez un terrain de base
+            const ligneArrive = oracle.match(/^\{t\}: add \{([wubrg])\} or \{([wubrg])\}\. activate only if this land entered this turn or if you control a basic land\.$/m);
+            if (ligneArrive && /^\{t\}: add \{c\}\.$/m.test(oracle)) {
+                const condColors = {};
+                [ligneArrive[1], ligneArrive[2]].forEach(c => { condColors[c.toUpperCase()] = { need: ['basic'], ceTour: true }; });
+                return { tap: 'never', conditional: true, colors: ['C', ...Object.keys(condColors)], conditions: { baseColors: ['C'], condColors }, snow, landcyclingCost: null };
+            }
+
+            // Hall of Storm Giants, Den of the Bugbear… : « if you control two or more other lands, this land enters tapped »
+            // = dégagé si on contrôle au plus 1 autre terrain (même règle qu'une fastland avec 1)
+            if (/if you control two or more other lands, (?:this land|it) enters tapped/.test(oracle)) {
+                const cols = produced.filter(c => c !== 'C');
+                return { tap: 'maybe', conditional: false, colors: cols.length > 0 ? cols : ['C'], conditions: { needTypes: [], needLandCount: 1 }, snow, landcyclingCost: null };
             }
 
             const entersTapped = oracle.includes('enters tapped') || oracle.includes('enters the battlefield tapped');
@@ -820,6 +844,14 @@
                 const mBasic = oracle.match(/unless you control (two|three) or more basic lands/);
                 const conditions = { needTypes, needLandCount };
                 if (mBasic) conditions.needBasicCount = { two: 2, three: 3 }[mBasic[1]];
+                // Slowlands : « unless you control two or more other lands » ;
+                // Mystic Sanctuary : « unless you control three or more other Islands »
+                const mAutres = oracle.match(/unless you control (two|three|four) or more other (lands|plains|islands|swamps|mountains|forests)\b/);
+                if (mAutres) {
+                    const n = { two: 2, three: 3, four: 4 }[mAutres[1]];
+                    if (mAutres[2] === 'lands') conditions.needLandMin = n;
+                    else conditions.needTypeCount = { type: mAutres[2] === 'plains' ? 'plains' : mAutres[2].slice(0, -1), n };
+                }
                 return { tap: 'maybe', conditional: false, colors: cols.length > 0 ? cols : ['C'], conditions, snow, landcyclingCost: null };
             }
 
@@ -1359,7 +1391,8 @@
             const profKey = landProfiles.terrains
                 .map(p => `${p.qty}:${p.colors.slice().sort().join('')}:${p.tap}:${p.conditional ? 1 : 0}:${p.snow ? 1 : 0}:${p.isCycleur ? 1 : 0}:${p.isTithe ? 1 : 0}:${p.isLandGrant ? 1 : 0}:${(p.mana || []).join('')}:${p.donne || ''}`)
                 .join(';');
-            const costKey = costSymbols.map(s => Array.isArray(s) ? s.join('') : s).sort().join('');
+            // Hybride noté entre parenthèses : {B/G} ≠ {B}{G}
+            const costKey = costSymbols.map(s => Array.isArray(s) ? '(' + s.join('') + ')' : s).sort().join('');
             // mulliganVersion : le résultat « avec mulligan » dépend de la stratégie de l'onglet Terrains & mulligans
             const key = `${costKey}__${turn}__${role}__${mode}__${profKey}__${mulliganVersion}`;
             if (cacheCalculProba.has(key)) return cacheCalculProba.get(key);
@@ -1377,6 +1410,7 @@
                 if (p.qty <= 0) return;
                 (p.conditions?.needTypes || []).forEach(t => typesRecherches.add(t));
                 if (p.conditions?.needBasicCount) typesRecherches.add('basic');
+                if (p.conditions?.needTypeCount) typesRecherches.add(p.conditions.needTypeCount.type);
                 // Verges : « activez seulement si vous contrôlez une Île ou une Montagne »
                 Object.values(p.conditions?.condColors || {}).forEach(cc => (cc.need || []).forEach(t => typesRecherches.add(t)));
             });
@@ -1408,7 +1442,8 @@
                     // Simplifié = borne haute : seuls les terrains « always » arrivent engagés ;
                     // maybe, cycleurs, Tithe, Land Grant sont supposés dégagés, conditions remplies.
                     const tap = p.tap === 'always' ? 'always' : 'never';
-                    const colors = projeter(p.colors);
+                    // (filter lands : leur {C} compte aussi)
+                    const colors = projeter(p.conditions?.isFilterLand && p.conditions.baseC ? [...p.colors, 'C'] : p.colors);
                     k = colors.join('') + '|' + tap + '|' + (snow ? 1 : 0);
                     prof = { colors, tap, conditional: false, conditions: null, snow, isCycleur: false, isTithe: false, isLandGrant: false, landTypes: [] };
                 } else if (mode === 'pessimiste') {
@@ -1457,13 +1492,14 @@
                     else if (needed[s] !== undefined) needed[s]++;
                 });
                 return needed;
-            });
+            }).filter((n, i, liste) => liste.findIndex(m => cleBesoins(m) === cleBesoins(n)) === i); // {R/G}{R/G} : RG = GR
             if (neededList.some(n => Object.values(n).every(v => v === 0))) {
                 const r = { proba: 1, probaCond: 1 };
                 cacheCalculProba.set(key, r);
                 return r;
             }
 
+            const partage = new Map();
             // Intersection : main brute (sans mulligan)
             const nBrute = distributionTerrainsAuTourBrute(turn, role);
             let probaIntersection = 0;
@@ -1471,7 +1507,7 @@
                 const k = parseInt(kStr);
                 const pk = nBrute[kStr];
                 if (pk === 0 || k === 0) continue;
-                probaIntersection += pk * probaCouleursPourK(profileList, k, Math.min(k, turn), neededList, turn, mode);
+                probaIntersection += pk * probaCouleursPourK(profileList, k, Math.min(k, turn), neededList, turn, mode, partage);
             }
 
             // Conditionnelle : après les décisions de mulligan (la distribution intègre déjà les mulligans)
@@ -1481,7 +1517,7 @@
                 const k = parseInt(kStr);
                 const pk = nMulligan[kStr];
                 if (pk === 0 || k === 0) continue;
-                probaPostMulligan += pk * probaCouleursPourK(profileList, k, Math.min(k, turn), neededList, turn, mode);
+                probaPostMulligan += pk * probaCouleursPourK(profileList, k, Math.min(k, turn), neededList, turn, mode, partage);
             }
 
             const result = { proba: probaIntersection, probaCond: probaPostMulligan };
@@ -1550,7 +1586,8 @@
             return dist;
         }
 
-        function probaCouleursPourK(profileList, k, jouables, neededList, turn, mode) {
+        // partage (facultatif) : résultats partiels communs à tous les k d'un même calcul (voir payeReste)
+        function probaCouleursPourK(profileList, k, jouables, neededList, turn, mode, partage) {
             const profKey = profileList.map(p => `${p.colors.slice().sort().join('')}|${p.tap}|${p.conditional ? 1 : 0}|${p.snow ? 1 : 0}|${p.isCycleur ? 1 : 0}|${p.isTithe ? 1 : 0}|${p.isLandGrant ? 1 : 0}|${JSON.stringify(p.conditions || null)}|${(p.landTypes || []).join(',')}|${(p.mana || []).join('')}|${p.bounce ? 1 : 0}|${p.solCond || ''}|${p.city ? 1 : 0}|${p.donne || ''}|${p.count}`).join(';');
             const neededKey = neededList.map(n => ['W','U','B','R','G','C','S','generic'].map(c => n[c]).join(',')).join('/');
             const key = `${profKey}__${k}__${jouables}__${neededKey}__${turn}__${mode}`;
@@ -1578,51 +1615,130 @@
                     return neededList.some(n => verifierCouleurs(tirage, profileList, jouables, n, turn));
                 };
             }
+            // Hypothèses des bornes basse (tout au pire) et haute (tout au mieux), pour les tests rapides
+            const masqueDe = cols => cols.reduce((m, c) => m | (BIT_COULEUR[c] || 0), 0);
+            const inutile = p => p.isCycleur || p.isTithe || p.isLandGrant || p.conditions?.isCycler || p.conditions?.isLandGrant;
+            const gBas = profileList.map(p => {
+                let cols;
+                if (inutile(p) || p.conditions?.isReflectingPool || p.bounce || p.solCond) cols = [];
+                else if (p.conditions?.isFilterLand) cols = p.conditions.baseC ? ['C'] : [];
+                else if (p.conditional && p.conditions?.baseColors) cols = p.conditions.baseColors;
+                else cols = p.colors;
+                let mask = masqueDe(cols);
+                if (mask && p.snow) mask |= BIT_COULEUR.S;
+                // recoit : reçoit la couleur d'Urborg / Yavimaya en jeu (pas un cycleur, qui n'est pas un terrain)
+                return { mask, degage: p.tap === 'never' && !inutile(p) && !p.bounce, recoit: !inutile(p) };
+            });
+            const gHautSimple = profileList.map(p => {
+                let mask = masqueDe(p.colors) | (p.conditions?.isFilterLand && p.conditions.baseC ? BIT_COULEUR.C : 0);
+                if (p.snow) mask |= BIT_COULEUR.S;
+                return { mask, degage: p.tap !== 'always' };
+            });
+
             // Terrains à 2 manas, Urborg / Yavimaya piochés : on essaie chaque façon de les utiliser (voir payableAvecMulti)
             const multi = profileList.map(p => !!((p.mana && p.mana.length >= 2) || p.donne));
             if (multi.some(Boolean)) {
                 const sansMulti = estPayable;
                 // Le reste du coût, payé par les autres terrains avec B poses avant ce tour.
                 // ajout : couleurs données à tous les terrains en jeu (Urborg…), ex. 'B' ; typesAjout : ['swamp']
-                const dejaVu = new Map();
+                // Partagé entre les k : le « reste » d'une main de k terrains avec Urborg est une main de k-1 terrains
+                const dejaVu = partage || new Map();
                 const groupesAjout = new Map();
-                const payeReste = (tirageR, needed, B, sansCeTour, enJeuEnPlus, ajout, typesAjout) => {
-                    const cle = tirageR.join(',') + '|' + Object.values(needed).join(',') + '|' + B + '|' + (sansCeTour ? 1 : 0) + '|' + enJeuEnPlus + '|' + ajout;
-                    if (dejaVu.has(cle)) return dejaVu.get(cle);
-                    const kR = tirageR.reduce((s, x) => s + x, 0);
+                const bornesAjout = new Map();
+                // Clé en deux niveaux : la main restante (texte, calculé une fois par main), puis un nombre
+                const payeReste = (tirageR, needed, B, sansCeTour, enJeuEnPlus, ajout, typesAjout, cleReste) => {
                     let bits = 0;
                     for (const c of ajout) bits |= BIT_COULEUR[c];
+                    const c1 = (cleReste || tirageR.join(',')) + '|' + jouables;
+                    let sous = dejaVu.get(c1);
+                    if (!sous) { sous = new Map(); dejaVu.set(c1, sous); }
+                    const c2 = ((((cleBesoins(needed) * 16 + B) * 2 + (sansCeTour ? 1 : 0)) * 16 + (enJeuEnPlus || 0)) * 256) + bits;
+                    if (sous.has(c2)) return sous.get(c2);
+                    const kR = tirageR.reduce((s, x) => s + x, 0);
                     if (!groupesAjout.has(bits)) groupesAjout.set(bits, groupes.map(g => ({ mask: g.mask | bits, degage: g.degage })));
-                    const r = (mode === 'profond' && tirageR.some((x, i) => x > 0 && special[i]))
-                        ? verifierCouleurs(tirageR, profileList, jouables, needed, turn, B, sansCeTour, enJeuEnPlus, bits, typesAjout)
-                        : peutPayerSimplifie(groupesAjout.get(bits), tirageR, preparerBesoins(needed), Math.min(kR, B), kR, sansCeTour);
-                    dejaVu.set(cle, r);
+                    const bes = preparerBesoins(needed);
+                    let r;
+                    if (mode === 'profond' && tirageR.some((x, i) => x > 0 && special[i])) {
+                        // Tests rapides (bornes) avant la vérification détaillée
+                        if (!bornesAjout.has(bits)) bornesAjout.set(bits, {
+                            bas: gBas.map(g => ({ mask: g.recoit ? g.mask | bits : g.mask, degage: g.degage })),
+                            haut: gHautSimple.map(g => ({ mask: g.mask | bits, degage: g.degage })),
+                        });
+                        const bo = bornesAjout.get(bits);
+                        const mA = Math.min(kR, B);
+                        if (peutPayerSimplifie(bo.bas, tirageR, bes, mA, kR, sansCeTour)) r = true;
+                        else if (!peutPayerSimplifie(bo.haut, tirageR, bes, mA, kR, sansCeTour)) r = false;
+                        else r = verifierCouleurs(tirageR, profileList, jouables, needed, turn, B, sansCeTour, enJeuEnPlus, bits, typesAjout);
+                    } else r = peutPayerSimplifie(groupesAjout.get(bits), tirageR, bes, Math.min(kR, B), kR, sansCeTour);
+                    sous.set(c2, r);
                     return r;
                 };
+                // Raccourci : Urborg / Yavimaya comptés comme un simple terrain de leur couleur, sol land
+                // (hors Temple) comme un terrain à 1 mana, c'est toujours moins bien que la réalité.
+                // Si la main est déjà payable ainsi, inutile d'essayer toutes les façons de les jouer.
+                const sousEstime = profileList.map(p => !!p.donne || !!(p.mana && !p.bounce && !p.solCond));
                 estPayable = tirage => {
-                    if (!tirage.some((x, i) => x > 0 && multi[i])) return sansMulti(tirage);
+                    if (!tirage.some((x, i) => x > 0 && multi[i])) return neededList.some(n => payeReste(tirage, n, turn - 1, false, 0, '', []));
+                    if (tirage.every((x, i) => x === 0 || !multi[i] || sousEstime[i]) && sansMulti(tirage)) return true;
                     return neededList.some(n => payableAvecMulti(tirage, n, profileList, multi, turn, payeReste));
                 };
             }
 
+            // Tests rapides avant la vérification détaillée (en mode simple : seulement pour les mains avec
+            // terrains à 2 manas ou Urborg / Yavimaya, les autres étant déjà vérifiées directement). Main payable avec les hypothèses
+            // de la borne basse (tout au pire) → payable ; pas payable avec celles de la borne haute
+            // (tout au mieux) → pas payable. Pour la borne haute, un terrain à 2 manas compte comme 2 terrains
+            // avec une pose gratuite de plus, et Urborg / Yavimaya piochés donnent leur couleur à tous les terrains.
+            {
+                const virt = []; // terrains « virtuels » : un par mana pour les terrains à 2 manas
+                profileList.forEach((p, i) => {
+                    if (p.mana && p.mana.length >= 2) p.mana.forEach(u => virt.push({ src: i, mask: masqueDe(u.split('')), degage: p.tap !== 'always' }));
+                    else {
+                        let mask = masqueDe(p.colors) | (p.conditions?.isFilterLand && p.conditions.baseC ? BIT_COULEUR.C : 0);
+                        if (p.snow) mask |= BIT_COULEUR.S;
+                        virt.push({ src: i, mask, degage: p.tap !== 'always' });
+                    }
+                });
+                const deux = profileList.map(p => !!(p.mana && p.mana.length >= 2));
+                const gHautPar = new Map();
+                const complet = estPayable;
+                const special2 = profileList.map(p => !!((p.mana && p.mana.length >= 2) || p.donne));
+                estPayable = tirage => {
+                    if (mode !== 'profond' && !tirage.some((x, i) => x > 0 && special2[i])) return complet(tirage);
+                    if (besoins.some(b => peutPayerSimplifie(gBas, tirage, b, maxAvant, k))) return true;
+                    let donne = 0, nDeux = 0;
+                    tirage.forEach((x, i) => { if (x > 0) { if (profileList[i].donne) donne |= BIT_COULEUR[profileList[i].donne]; if (deux[i]) nDeux += x; } });
+                    if (!gHautPar.has(donne)) gHautPar.set(donne, virt.map(v => ({ mask: v.mask | donne, degage: v.degage })));
+                    const tv = virt.map(v => tirage[v.src]);
+                    const kv = k + nDeux;
+                    const maxAvantV = Math.min(kv, Math.max(0, turn - 1) + nDeux);
+                    if (!besoins.some(b => peutPayerSimplifie(gHautPar.get(donne), tv, b, maxAvantV, kv))) return false;
+                    return complet(tirage);
+                };
+            }
+
+            // Énumération des mains : coefficients binomiaux précalculés, poids calculé au fur et à mesure,
+            // et on coupe les branches où les groupes restants n'ont plus assez de terrains.
+            const nG = profileList.length;
+            const tableC = profileList.map(p => Array.from({ length: p.count + 1 }, (_, x) => combinaison(p.count, x)));
+            const resteApres = new Array(nG + 1).fill(0);
+            for (let i = nG - 1; i >= 0; i--) resteApres[i] = resteApres[i + 1] + profileList[i].count;
             let probaOk = 0;
             const current = [];
-            function rec(index, restant) {
-                if (index === profileList.length) {
-                    if (restant !== 0) return;
-                    let numer = 1;
-                    for (let i = 0; i < profileList.length; i++) numer *= combinaison(profileList[i].count, current[i]);
+            function rec(index, restant, numer) {
+                if (index === nG) {
                     if (estPayable(current)) probaOk += numer / denom;
                     return;
                 }
                 const maxIci = Math.min(profileList[index].count, restant);
-                for (let x = 0; x <= maxIci; x++) {
+                const minIci = Math.max(0, restant - resteApres[index + 1]);
+                for (let x = minIci; x <= maxIci; x++) {
                     current.push(x);
-                    rec(index + 1, restant - x);
+                    rec(index + 1, restant - x, numer * tableC[index][x]);
                     current.pop();
                 }
             }
-            rec(0, k);
+            rec(0, k, 1);
             cacheProbaCouleurs.set(key, probaOk);
             return probaOk;
         }
@@ -1708,7 +1824,8 @@
             typesAjout = typesAjout || [];
             const terrains = [];
             for (let i = 0; i < profileList.length; i++) {
-                for (let n = 0; n < tirage[i]; n++) terrains.push({ ...profileList[i], landTypes: profileList[i].landTypes || [] });
+                if (!profileList[i].landTypes) profileList[i].landTypes = [];
+                for (let n = 0; n < tirage[i]; n++) terrains.push(profileList[i]); // même objet, jamais modifié
             }
             const k = terrains.length;
             const A = Math.min(k, Math.max(0, budgetAvant === undefined ? turn - 1 : budgetAvant));
@@ -1728,7 +1845,8 @@
             const estCycleur = t => !!(t.isCycleur || t.isTithe || t.conditions?.isCycler);
 
             // Couleurs d'un terrain une fois en jeu (hypothèse : les autres terrains piochés utiles sont en jeu)
-            function couleursEnJeu(t) {
+            // ceTour : le terrain est posé ce tour (Dark Fortress produit alors ses couleurs)
+            function couleursEnJeu(t, ceTour) {
                 const cd = t.conditions;
                 if (cd && cd.isFilterLand) {
                     // {T}: {C} ; ou {X/Y},{T}: deux manas X/Y → il faut un autre terrain qui produit X ou Y
@@ -1745,7 +1863,7 @@
                     // Verges : couleur de base toujours, couleur conditionnelle si le type requis est en jeu
                     const cols = cd.baseColors.slice();
                     for (const [c, info] of Object.entries(cd.condColors || {})) {
-                        if (!info.need || info.need.length === 0 || (jouables >= 2 && autreDeType(t, info.need))) cols.push(c);
+                        if (!info.need || info.need.length === 0 || (ceTour && info.ceTour) || (jouables >= 2 && autreDeType(t, info.need))) cols.push(c);
                     }
                     return cols;
                 }
@@ -1766,12 +1884,19 @@
             });
 
             // Hall sur les terrains d'avant (sauf `exclu`), au plus A terrains utilisés
+            // (terrains regroupés par masque une seule fois ; `exclu` est retiré le temps du test)
+            const parMasque = new Map();
+            masqueAvant.forEach(m => { if (m) parMasque.set(m, (parMasque.get(m) || 0) + 1); });
+            const groupesAvant = [...parMasque.keys()].map(mask => ({ mask }));
+            const comptesAvant = [...parMasque.values()];
+            const indexMasque = new Map(groupesAvant.map((g, j) => [g.mask, j]));
             function payableAvant(exclu, types, total) {
                 if (total > A) return false;
-                const parMasque = new Map();
-                masqueAvant.forEach((m, i) => { if (i !== exclu && m) parMasque.set(m, (parMasque.get(m) || 0) + 1); });
-                const groupes = [...parMasque.keys()].map(mask => ({ mask }));
-                return hallOk(groupes, [...parMasque.values()], types, total);
+                const j = exclu >= 0 && masqueAvant[exclu] ? indexMasque.get(masqueAvant[exclu]) : -1;
+                if (j >= 0) comptesAvant[j]--;
+                const ok = hallOk(groupesAvant, comptesAvant, types, total);
+                if (j >= 0) comptesAvant[j]++;
+                return ok;
             }
 
             // Cas 1 : tout est payé par des terrains posés avant
@@ -1792,9 +1917,19 @@
                     if (cd.needTypes && cd.needTypes.length > 0) condOk = condOk && A >= 1 && autreDeType(t, cd.needTypes);
                     // « engagé sauf si vous contrôlez N terrains de base ou plus » (parmi les autres terrains piochés)
                     if (cd.needBasicCount) condOk = condOk && A >= cd.needBasicCount && (nbParType.basic || 0) - (t.landTypes.includes('basic') ? 1 : 0) >= cd.needBasicCount;
+                    // Slowlands : « engagé sauf si vous contrôlez au moins N autres terrains »
+                    if (cd.needLandMin) condOk = condOk && A + (enJeuEnPlus || 0) >= cd.needLandMin;
+                    // Mystic Sanctuary : « engagé sauf si vous contrôlez au moins 3 autres Îles » (parmi les autres terrains piochés)
+                    if (cd.needTypeCount) {
+                        const ty = cd.needTypeCount.type;
+                        const autres = typesAjout.includes(ty) ? A : (nbParType[ty] || 0) - (t.landTypes.includes(ty) ? 1 : 0);
+                        condOk = condOk && A >= cd.needTypeCount.n && autres >= cd.needTypeCount.n;
+                    }
+                    // Starting Town : dégagé seulement aux 3 premiers tours
+                    if (cd.needTurnMax) condOk = condOk && turn <= cd.needTurnMax;
                     if (!condOk) continue;
                 }
-                cols = couleursEnJeu(t);
+                cols = couleursEnJeu(t, true);
                 const m = avecSnow(t, masque(cols)) | bitsAjout;
                 if (!m) continue;
 
@@ -1837,6 +1972,11 @@
         // On essaie chaque rôle possible pour ces terrains (inutilisés / posés avant / sol land posée ce tour)
         // et chaque façon d'employer leurs manas ; le reste du coût est vérifié sur les autres terrains
         // avec les poses restantes (payeReste).
+        // Besoins d'un coût → un nombre (4 bits par couleur, 8 pour le générique ; 0 = rien à payer)
+        function cleBesoins(n) {
+            return ((((((n.W * 16 + n.U) * 16 + n.B) * 16 + n.R) * 16 + n.G) * 16 + n.C) * 16 + n.S) * 256 + n.generic;
+        }
+
         function payableAvecMulti(tirage, needed, profileList, multi, turn, payeReste) {
             const reste = tirage.map((x, i) => multi[i] ? 0 : x);
             const kTotal = tirage.reduce((s, x) => s + x, 0);
@@ -1846,6 +1986,8 @@
             // Un autre terrain que les bouncelands, à renvoyer en main
             const aRenvoyer = kR >= 1 || idx.some(i => !profileList[i].bounce);
             const nBounceTotal = idx.reduce((s, i) => s + (profileList[i].bounce ? tirage[i] : 0), 0);
+            const cleReste = reste.join(',');
+            const totalBesoin = Object.values(needed).reduce((s, v) => s + v, 0);
             const roles = [];
 
             function evaluer(drops, nBounce, ceTourPris) {
@@ -1872,22 +2014,40 @@
                     if (r.ceTour) unites.push(...mana);
                 }
 
+                // Comptage rapide : pas assez de manas au total → inutile de détailler
+                const manaMax = unites.length + Math.min(kR, B) + (!ceTourPris && kR > Math.min(kR, B) ? 1 : 0);
+                if (manaMax < totalBesoin) return false;
+                // Répartition des manas : les manas identiques sont regroupés (deux {C} de Crystal Vein sont
+                // interchangeables). Pour chaque sorte, on choisit combien paient chaque couleur ; les autres
+                // paient du générique tant qu'il en reste (toujours mieux que de ne pas les utiliser).
+                const parSorte = new Map();
+                unites.forEach(u => parSorte.set(u, (parSorte.get(u) || 0) + 1));
+                const sortes = [...parSorte.entries()].map(([u, m]) => ({ cols: [...new Set(u)].filter(c => c !== 'O'), m }));
                 const n = { ...needed };
                 const vus = new Set();
                 let ok = false;
                 (function affecter(j) {
                     if (ok) return;
-                    if (j === unites.length) {
-                        const cle = Object.values(n).join(',');
+                    if (j === sortes.length) {
+                        const cle = cleBesoins(n);
                         if (vus.has(cle)) return;
                         vus.add(cle);
-                        if (Object.values(n).every(v => v === 0) || payeReste(reste, { ...n }, B, ceTourPris, multiAvant, ajout, typesAjout)) ok = true;
+                        if (cle === 0 || payeReste(reste, { ...n }, B, ceTourPris, multiAvant, ajout, typesAjout, cleReste)) ok = true;
                         return;
                     }
-                    // Une unité de mana = une ou plusieurs couleurs au choix (Urborg avec Yavimaya : B ou G)
-                    for (const u of new Set(unites[j])) if (u !== 'O' && n[u] > 0) { n[u]--; affecter(j + 1); n[u]++; }
-                    if (n.generic > 0) { n.generic--; affecter(j + 1); n.generic++; }
-                    affecter(j + 1);
+                    const { cols, m } = sortes[j];
+                    (function couleur(ci, restants) {
+                        if (ok) return;
+                        if (ci === cols.length) {
+                            const g = Math.min(restants, n.generic);
+                            n.generic -= g; affecter(j + 1); n.generic += g;
+                            return;
+                        }
+                        const c = cols[ci];
+                        for (let x = Math.min(restants, n[c]); x >= 0 && !ok; x--) {
+                            n[c] -= x; couleur(ci + 1, restants - x); n[c] += x;
+                        }
+                    })(0, m);
                 })(0);
                 return ok;
             }
@@ -1897,10 +2057,11 @@
                 const i = idx[g];
                 const p = profileList[i];
                 const cout = p.bounce ? 2 : 1;
-                for (let nAv = 0; nAv <= tirage[i]; nAv++) {
+                // Du plus grand nombre posé avant au plus petit : les solutions sont trouvées plus vite
+                let maxAv = Math.min(tirage[i], Math.floor((turn - 1 - drops) / cout));
+                if (p.city) maxAv = Math.min(maxAv, 1 - cityAvant);
+                for (let nAv = maxAv; nAv >= 0; nAv--) {
                     const d = drops + nAv * cout;
-                    if (d > turn - 1) break;
-                    if (p.city && cityAvant + nAv > 1) break;
                     for (const ici of [false, true]) {
                         if (ici && (ceTourPris || p.tap !== 'never' || nAv === tirage[i])) continue;
                         roles.push({ p, nAvant: nAv, ceTour: ici });

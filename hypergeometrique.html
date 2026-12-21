@@ -23,74 +23,15 @@
         .remove-btn:hover { background: #b03040; }
         .add-btn { background: #0366d6; margin-top: 0.5rem; }
         .add-btn:hover { background: #024ea4; }
+        .presets { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; margin-top: 0.6rem; font-size: 0.9rem; color: var(--muted); }
+        .presets button { background: transparent; color: inherit; border: 1px solid #ccc; padding: 0.25rem 0.7rem; font-size: 0.85rem; }
+        .presets button:hover { background: rgba(127,127,127,0.15); }
+        body.dark .presets button { border-color: #444; }
+        .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; min-height: 1.2em; }
         .big-number { font-size: 1.4rem; font-weight: bold; margin-bottom: 0.5rem; }
 
-        /* Style du spoiler "Guide" */
-        .guide-box {
-            background: white;
-            border: 1px solid #e1e4e8;
-            border-radius: 8px;
-            padding: 1rem;
-            margin-bottom: 1.5rem;
-        }
-        .guide-box summary {
-            cursor: pointer;
-            font-weight: bold;
-            color: #0366d6;
-            outline: none;
-        }
-        .guide-box summary:hover {
-            text-decoration: underline;
-        }
-        .guide-content {
-            margin-top: 1rem;
-            font-size: 0.95rem;
-            line-height: 1.5;
-            color: #444;
-        }
-        .guide-content ul {
-            padding-left: 1.5rem;
-        }
-        .guide-content li {
-            margin-bottom: 0.5rem;
-        }
-
-        /* Bouton retour */
-        .back-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            background: white;
-            border: 1px solid #d1d5da;
-            color: #333;
-            padding: 0.5rem 1rem;
-            border-radius: 6px;
-            text-decoration: none;
-            font-size: 0.95rem;
-            margin-bottom: 1.5rem;
-            transition: background 0.2s, box-shadow 0.2s;
-        }
-        .back-btn:hover {
-            background: #f0f0f0;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
-        .back-btn svg { width: 1em; height: 1em; }
-
-        /* Logo cliquable */
-        h1 { display: flex; align-items: center; gap: 0.75rem; }
-        .mana-logo-link {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2em;
-            height: 2em;
-            flex-shrink: 0;
-            text-decoration: none;
-            transition: transform 0.2s;
-        }
-        .mana-logo-link:hover { transform: scale(1.1); }
-        .mana-logo-link img { width: 100%; height: 100%; object-fit: contain; }
     </style>
+    <link rel="icon" type="image/png" href="favicon.png">
     <link rel="stylesheet" href="theme.css">
 </head>
 <body class="dark">
@@ -105,10 +46,11 @@
     <details class="guide-box">
         <summary>📖 Tuto : comment ça marche ?</summary>
         <div class="guide-content">
-            <p>Ce calculateur utilise la <strong>loi hypergéométrique multivariée</strong> pour déterminer la probabilité de tirer une combinaison spécifique de cartes dans une main de départ (ou lors d'une pioche).</p>
+            <p>Ce calculateur utilise la <strong>loi hypergéométrique multivariée</strong> pour déterminer la probabilité de voir une combinaison de cartes : dans une main de départ, ou en cours de partie quand on regarde le dessus de sa bibliothèque.</p>
             <ul>
                 <li><strong>À quoi ça sert ?</strong> Par exemple, vous voulez savoir : <em>« Quelle est la chance d'avoir entre 2 et 4 terrains ET au moins 1 créature dans ma main de 7 cartes ? »</em></li>
-                <li><strong>Comment ça marche ?</strong> Vous définissez la taille de votre deck, le nombre de cartes que vous piochez, et vous créez des <strong>catégories</strong> (Terrains, Créatures, Ramp, etc.).</li>
+                <li><strong>Comment ça marche ?</strong> Vous indiquez combien de cartes il y a dans le paquet (le deck entier, ou ce qui reste de la bibliothèque), combien de cartes vous voyez, et vous créez des <strong>catégories</strong> (Terrains, Créatures, Ramp, etc.).</li>
+                <li><strong>En cours de partie :</strong> <em>« J'ai 72 cartes en bibliothèque dont 9 instants, quelle chance d'en trouver un avec Peer Through Depths ? »</em> → paquet = 72, cartes vues = 5 (bouton <em>Top 5</em>), une catégorie Instants à 9 exemplaires avec Min 1. Pensez à ne compter que ce qui reste réellement dans la bibliothèque.</li>
                 <li><strong>Les contraintes :</strong> Pour chaque catégorie, vous définissez un <em>Minimum</em> et un <em>Maximum</em>. Le calculateur vous donnera la probabilité que <strong>toutes</strong> ces conditions soient respectées simultanément.</li>
                 <li><strong>Catégories disjointes :</strong> Chaque carte ne peut appartenir qu'à <strong>une seule</strong> catégorie. Par exemple, si vous créez une catégorie "Terrains" et une catégorie "Créatures", une carte comme "Dryad Arbor" (qui est à la fois un terrain et une créature) devra être classée dans l'une ou l'autre, mais pas dans les deux. Les cartes qui ne sont dans aucune catégorie sont automatiquement regroupées dans "Autres".</li>
             </ul>
@@ -118,17 +60,23 @@
     <p>Définissez les catégories de votre deck et les contraintes sur le tirage.</p>
 
     <div class="row-inputs">
-        <label>Taille du deck : <input type="number" id="deckSize" min="1" value="99" oninput="calculer()"></label>
-        <label>Cartes tirées : <input type="number" id="drawSize" min="1" value="7" oninput="calculer()"></label>
+        <label>Cartes dans le paquet (deck ou bibliothèque) : <input type="number" id="deckSize" min="1" value="99" oninput="calculer()"></label>
+        <label>Cartes vues : <input type="number" id="drawSize" min="1" value="7" oninput="calculer()"></label>
     </div>
+    <div class="presets">
+        Raccourcis :
+        <button type="button" onclick="raccourci(99, 7)">Main de départ (99 / 7)</button>
+        <button type="button" onclick="raccourci(null, 3)">Top 3</button>
+        <button type="button" onclick="raccourci(null, 5)">Top 5</button>
+        <button type="button" onclick="raccourci(null, 7)">Top 7</button>
+        <button type="button" onclick="raccourci(null, 10)">Top 10</button>
+    </div>
+    <p class="hint" id="presetHint"></p>
 
     <h2>Catégories</h2>
     <div id="categories"></div>
     <button class="add-btn" onclick="ajouterCategorie()">+ Ajouter une catégorie</button>
 
-    <div style="margin-top: 1rem;">
-        <button onclick="calculer()">Calculer</button>
-    </div>
 
     <div id="result">En attente...</div>
 
@@ -137,6 +85,11 @@
             { nom: 'Terrains', quantite: 41, min: 2, max: 5 }
         ];
 
+        // Échappe un texte saisi avant de l'insérer dans le HTML (guillemets, <, &…)
+        function esc(t) {
+            return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
         function afficherCategories() {
             const container = document.getElementById('categories');
             container.innerHTML = '';
@@ -144,7 +97,7 @@
                 const row = document.createElement('div');
                 row.className = 'category-row';
                 row.innerHTML = `
-                    <input type="text" value="${cat.nom}" placeholder="Nom" oninput="categories[${i}].nom = this.value; calculer()">
+                    <input type="text" value="${esc(cat.nom)}" placeholder="Nom" oninput="categories[${i}].nom = this.value; calculer()">
                     <label>Quantité : <input type="number" min="0" value="${cat.quantite}" oninput="categories[${i}].quantite = parseInt(this.value) || 0; calculer()"></label>
                     <label>Min : <input type="number" min="0" value="${cat.min}" oninput="categories[${i}].min = parseInt(this.value) || 0; calculer()"></label>
                     <label>Max : <input type="number" min="0" value="${cat.max}" oninput="categories[${i}].max = parseInt(this.value) || 0; calculer()"></label>
@@ -152,6 +105,23 @@
                 `;
                 container.appendChild(row);
             });
+            calculer();
+        }
+
+        // Raccourcis : main de départ, ou « Top X » de la bibliothèque (on garde la taille du paquet
+        // et on invite à la mettre à jour avec la bibliothèque actuelle).
+        function raccourci(paquet, vues) {
+            const deck = document.getElementById('deckSize');
+            document.getElementById('drawSize').value = vues;
+            const hint = document.getElementById('presetHint');
+            if (paquet !== null) {
+                deck.value = paquet;
+                hint.textContent = '';
+            } else {
+                hint.textContent = `Top ${vues} : indiquez le nombre de cartes restant dans votre bibliothèque, et ajustez les quantités des catégories en conséquence.`;
+                deck.focus();
+                deck.select();
+            }
             calculer();
         }
 
@@ -239,14 +209,29 @@
                 if (valide) probaContraintes += proba;
             });
 
-            let html = `<div class="big-number">Probabilité : ${(probaContraintes * 100).toFixed(1)} %</div>`;
+            // Contraintes impossibles : on prévient, la probabilité sera de 0 %
+            const alertes = [];
+            categories.forEach(cat => {
+                const nom = `« ${esc(cat.nom)} »`;
+                if (cat.min > cat.max) alertes.push(`${nom} : le minimum (${cat.min}) est plus grand que le maximum (${cat.max}).`);
+                if (cat.min > cat.quantite) alertes.push(`${nom} : le minimum (${cat.min}) dépasse la quantité dans le deck (${cat.quantite}).`);
+                if (cat.min > n) alertes.push(`${nom} : le minimum (${cat.min}) dépasse le nombre de cartes tirées (${n}).`);
+            });
+            const sommeMin = categories.reduce((s, c) => s + c.min, 0);
+            if (sommeMin > n && categories.length > 1) alertes.push(`La somme des minimums (${sommeMin}) dépasse le nombre de cartes tirées (${n}).`);
+
+            let html = '';
+            if (alertes.length) {
+                html += `<div class="error" style="margin-bottom: 0.75rem;">⚠️ Contrainte impossible :<br>${alertes.join('<br>')}</div>`;
+            }
+            html += `<div class="big-number">Probabilité : ${(probaContraintes * 100).toFixed(1)} %</div>`;
             html += `<p style="margin-top: 0.5rem; color: var(--muted);">(vérification : somme des probabilités de tous les tirages = ${(probaTotale * 100).toFixed(1)} %)</p>`;
 
             html += `<h3>Contraintes appliquées</h3>`;
             html += `<table>`;
             html += `<tr><th>Catégorie</th><th>Quantité dans le deck</th><th>Min</th><th>Max</th></tr>`;
             categories.forEach(cat => {
-                html += `<tr><td>${cat.nom}</td><td>${cat.quantite}</td><td>${cat.min}</td><td>${cat.max}</td></tr>`;
+                html += `<tr><td>${esc(cat.nom)}</td><td>${cat.quantite}</td><td>${cat.min}</td><td>${cat.max}</td></tr>`;
             });
             html += `<tr><td><em>Autres</em></td><td>${autres}</td><td>—</td><td>—</td></tr>`;
             html += `</table>`;

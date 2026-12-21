@@ -11,7 +11,7 @@ function extract(name) {
     if (src[p] === '{') d++; else if (src[p] === '}') { d--; if (d === 0) return src.slice(i, p + 1); }
   }
 }
-const noms = ['combinaison','genererVariantesCout','calculerProbabiliteCout','distributionTerrainsAuTour','distributionTerrainsAuTourBrute','probaCouleursPourK','groupesSimplifies','preparerBesoins','hallOk','peutPayerSimplifie','verifierCouleurs','payableAvecMulti'];
+const noms = ['combinaison','genererVariantesCout','calculerProbabiliteCout','distributionTerrainsAuTour','distributionTerrainsAuTourBrute','probaCouleursPourK','groupesSimplifies','preparerBesoins','hallOk','peutPayerSimplifie','verifierCouleurs','payableAvecMulti','cleBesoins'];
 const bit = src.match(/const BIT_COULEUR = \{[^}]*\};/)[0];
 const ctx = new Function(`
   let landProfiles=null, deckStats=null, calculMode='simplifie', mulliganVersion=0;
@@ -27,8 +27,13 @@ const L = (nom, qty, colors, tap = 'never', extra = {}) => ({ nom, qty, colors, 
 const UR = ['U','R'], URG = ['U','R','G'];
 const decks = {
   'Ral (UR)': { N: 99, terrains: [
-    L('Island', 8, ['U'], 'never', { landTypes: ['island'] }), L('Mountain', 1, ['R'], 'never', { landTypes: ['mountain'] }),
-    L('Fetchs', 8, UR), L('Volcanic Island', 1, UR, 'never', { landTypes: ['island','mountain'] }),
+    L('Island', 8, ['U'], 'never', { landTypes: ['island','basic'] }), L('Mountain', 1, ['R'], 'never', { landTypes: ['mountain','basic'] }),
+    L('Fetchs', 5, UR),
+    L('Slowland UR', 1, UR, 'maybe', { conditions: { needTypes: [], needLandCount: null, needLandMin: 2 } }),
+    L('Den of the Bugbear', 1, ['R'], 'maybe', { conditions: { needTypes: [], needLandCount: 1 } }),
+    L('Starting Town', 1, ['W','U','B','R','G'], 'maybe', { conditions: { needTurnMax: 3 } }),
+    L('Fortress UR', 1, ['C','U','R'], 'never', { conditional: true, conditions: { baseColors: ['C'], condColors: { U: { need: ['basic'], ceTour: true }, R: { need: ['basic'], ceTour: true } } } }),
+    L('Nimbus Maze UR', 1, ['C','U','R'], 'never', { conditional: true, conditions: { baseColors: ['C'], condColors: { U: { need: ['mountain'] }, R: { need: ['island'] } } } }), L('Volcanic Island', 1, UR, 'never', { landTypes: ['island','mountain'] }),
     L('Steam Vents', 1, UR, 'never', { landTypes: ['island','mountain'] }), L('Fiery Islet', 1, UR),
     L('Spirebluff Canal', 1, UR, 'maybe', { conditions: { needTypes: [], needLandCount: 2 } }),
     L('Sulfur Falls', 1, UR, 'maybe', { conditions: { needTypes: ['island','mountain'], needLandCount: null } }),
@@ -45,7 +50,7 @@ const decks = {
     L('Volcanic Island', 1, UR, 'never', { landTypes: ['island','mountain'] }), L('Taiga', 1, ['R','G'], 'never', { landTypes: ['mountain','forest'] }),
     L('Tropical Island', 1, ['U','G'], 'never', { landTypes: ['forest','island'] }), L('Steam Vents', 1, UR, 'never', { landTypes: ['island','mountain'] }),
     L('Ketria Triome', 1, URG, 'always', { landTypes: ['forest','island','mountain'] }), L('Thundering Falls', 1, UR, 'always'),
-    L('Mystic Sanctuary', 1, ['U'], 'maybe', { landTypes: ['island'], conditions: { needTypes: [], needLandCount: null } }),
+    L('Mystic Sanctuary', 1, ['U'], 'maybe', { landTypes: ['island'], conditions: { needTypes: [], needLandCount: null, needTypeCount: { type: 'island', n: 3 } } }),
     L('Reflecting Pool', 1, URG, 'never', { conditions: { isReflectingPool: true } }),
     L('Command Tower', 1, URG), L('Otawara', 1, ['U']), L('Boseiju', 1, ['G']),
     L('Yavimaya, Cradle of Growth', 1, ['G'], 'never', { mana: ['G'], donne: 'G', donneType: 'forest' }),
@@ -232,5 +237,82 @@ for (const [nom, t, c, T, attendu] of cas) {
 console.log(`Cas écrits à la main : ${cas.length - casKo}/${cas.length} OK`);
 diff += casKo;
 diff += diffM;
+
+// ---------- 5. nouvelles conditions de terrains : cas écrits à la main ----------
+const profsN = [
+  L('Island', 1, ['U'], 'never', { landTypes: ['island','basic'] }),                                         // 0
+  L('Plains', 1, ['W'], 'never', { landTypes: ['plains','basic'] }),                                         // 1
+  L('Tapland UW', 1, ['U','W'], 'always'),                                                                   // 2
+  L('Deserted Beach', 1, ['U','W'], 'maybe', { conditions: { needTypes: [], needLandCount: null, needLandMin: 2 } }), // 3
+  L('Mystic Sanctuary', 1, ['U'], 'maybe', { landTypes: ['island'], conditions: { needTypes: [], needLandCount: null, needTypeCount: { type: 'island', n: 3 } } }), // 4
+  L('Île engagée', 1, ['U'], 'always', { landTypes: ['island'] }),                                          // 5
+  L('Hall of Storm Giants', 1, ['U'], 'maybe', { conditions: { needTypes: [], needLandCount: 1 } }),         // 6
+  L('Nimbus Maze', 1, ['C','W','U'], 'never', { conditional: true, conditions: { baseColors: ['C'], condColors: { W: { need: ['island'] }, U: { need: ['plains'] } } } }), // 7
+  L('Dark Fortress', 1, ['C','B','R'], 'never', { conditional: true, conditions: { baseColors: ['C'], condColors: { B: { need: ['basic'], ceTour: true }, R: { need: ['basic'], ceTour: true } } } }), // 8
+  L('Swamp', 1, ['B'], 'never', { landTypes: ['swamp','basic'] }),                                           // 9
+  L('Starting Town', 1, ['W','U','B','R','G'], 'maybe', { conditions: { needTurnMax: 3 } }),                 // 10
+  L('Terrain incolore', 1, ['C']),                                                                           // 11
+];
+const mainN = o => { const t = new Array(profsN.length).fill(0); for (const [i, n] of Object.entries(o)) t[i] = n; return t; };
+const casN = [
+  ['Slowland + tapland, T2, {W}{U} : slowland engagée (1 seul autre terrain)', mainN({2:1,3:1}), ['W','U'], 2, false],
+  ['Slowland + 2 taplands, T3, {W}{U}{U} : slowland dégagée (2 autres terrains)', mainN({2:2,3:1}), ['W','U','U'], 3, true],
+  ['Mystic Sanctuary + 3 Îles engagées, T4, 4 manas : dégagé', mainN({4:1,5:3}), ['1','1','1','1'], 4, true],
+  ['Mystic Sanctuary + 2 Îles engagées + tapland, T4, 4 manas : engagé', mainN({2:1,4:1,5:2}), ['1','1','1','1'], 4, false],
+  ['Hall + tapland, T2, {U}{U} : Hall dégagé (1 autre terrain)', mainN({2:1,6:1}), ['U','U'], 2, true],
+  ['Hall + 2 taplands, T3, 3 manas : Hall engagé (2 autres terrains)', mainN({2:2,6:1}), ['1','1','1'], 3, false],
+  ['Nimbus Maze seul, T1, {C}', mainN({7:1}), ['C'], 1, true],
+  ['Nimbus Maze seul, T1, {W} : pas d\'Île', mainN({7:1}), ['W'], 1, false],
+  ['Nimbus Maze + Island, T2, {W}{U}', mainN({0:1,7:1}), ['W','U'], 2, true],
+  ['Nimbus Maze + Plains, T2, {W}{W} : W demande une Île', mainN({1:1,7:1}), ['W','W'], 2, false],
+  ['Nimbus Maze + Plains, T2, {U}{W}', mainN({1:1,7:1}), ['U','W'], 2, true],
+  ['Dark Fortress seule, T1, {B} : arrivée ce tour', mainN({8:1}), ['B'], 1, true],
+  ['Dark Fortress + tapland, T2, {B}{1} : Fortress posée ce tour', mainN({2:1,8:1}), ['B','1'], 2, true],
+  ['Dark Fortress + tapland, T3, {B}{1} : posée avant, pas de terrain de base', mainN({2:1,8:1}), ['B','1'], 3, false],
+  ['Dark Fortress + Swamp, T3, {B}{B} : terrain de base en jeu', mainN({8:1,9:1}), ['B','B'], 3, true],
+  ['Dark Fortress + incolore, T2, {B}{B}', mainN({8:1,11:1}), ['B','B'], 2, false],
+  ['Starting Town + tapland, T2, {W}{U} : dégagé au tour 2', mainN({2:1,10:1}), ['W','U'], 2, true],
+  ['Starting Town + 3 taplands, T4, 4 manas : engagé au tour 4', mainN({2:3,10:1}), ['1','1','1','1'], 4, false],
+];
+let casNKo = 0;
+for (const [nom, t, c, T, attendu] of casN) {
+  const need = { W:0,U:0,B:0,R:0,G:0,C:0,S:0,generic:0 }; c.forEach(x => x === '1' ? need.generic++ : need[x]++);
+  const kk = t.reduce((s, x) => s + x, 0);
+  const calc = ctx.verifierCouleurs(t, profsN, Math.min(kk, T), need, T);
+  const ok = calc === attendu; if (!ok) casNKo++;
+  console.log(`${ok ? '  ok ' : '  KO '} ${nom} → attendu ${attendu}, calcul ${calc}`);
+}
+console.log(`Nouvelles conditions de terrains : ${casN.length - casNKo}/${casN.length} OK`);
+diff += casNKo;
+
+// ---------- 6. lecture des cartes (detecterProfilTerrain) sur le texte Scryfall ----------
+const det = new Function(`${src.match(/const CYCLEURS_LOTR = \[[\s\S]*?\];/)[0]}
+  ${['normaliserNom','estCycleurLotr','extractNeedTypes','detecterProfilTerrain'].map(extract).join('\n')}
+  return { detecterProfilTerrain, normaliserNom };`)();
+const cartes = [
+  [{"name":"Deserted Beach","type_line":"Land","oracle_text":"This land enters tapped unless you control two or more other lands.\n{T}: Add {W} or {U}.","produced_mana":["U","W"]}, { tap: 'maybe', needLandMin: 2 }],
+  [{"name":"Mystic Sanctuary","type_line":"Land — Island","oracle_text":"({T}: Add {U}.)\nThis land enters tapped unless you control three or more other Islands.\nWhen this land enters untapped, you may put target instant or sorcery card from your graveyard on top of your library.","produced_mana":["U"]}, { tap: 'maybe', needTypeCount: { type: 'island', n: 3 } }],
+  [{"name":"Nimbus Maze","type_line":"Land","oracle_text":"{T}: Add {C}.\n{T}: Add {W}. Activate only if you control an Island.\n{T}: Add {U}. Activate only if you control a Plains.","produced_mana":["C","U","W"]}, { tap: 'never', baseColors: ['C'], condColors: { W: { need: ['island'] }, U: { need: ['plains'] } } }],
+  [{"name":"Dark Fortress","type_line":"Land","oracle_text":"{T}: Add {C}.\n{T}: Add {B} or {R}. Activate only if this land entered this turn or if you control a basic land.","produced_mana":["B","C","R"]}, { tap: 'never', baseColors: ['C'], condColors: { B: { need: ['basic'], ceTour: true }, R: { need: ['basic'], ceTour: true } } }],
+  [{"name":"Nykthos, Shrine to Nyx","type_line":"Legendary Land","oracle_text":"{T}: Add {C}.\n{2}, {T}: Choose a color. Add an amount of mana of that color equal to your devotion to that color. (Your devotion to a color is the number of mana symbols of that color in the mana costs of permanents you control.)","produced_mana":["B","C","G","R","U","W"]}, { tap: 'never', colors: ['C'] }],
+  [{"name":"Lazotep Quarry","type_line":"Land — Desert","oracle_text":"{T}: Add {C}.\n{T}, Sacrifice a creature: Add one mana of any color.\n{X}{2}, {T}, Sacrifice a Desert: Exile target creature card with mana value X from your graveyard. Create a token that's a copy of it, except it's a 4/4 black Zombie. Activate only as a sorcery.","produced_mana":["B","C","G","R","U","W"]}, { tap: 'never', colors: ['C'] }],
+  [{"name":"Phyrexian Tower","type_line":"Legendary Land","oracle_text":"{T}: Add {C}.\n{T}, Sacrifice a creature: Add {B}{B}.","produced_mana":["B","C"]}, { tap: 'never', colors: ['C'] }],
+  [{"name":"Hall of Storm Giants","type_line":"Land","oracle_text":"If you control two or more other lands, this land enters tapped.\n{T}: Add {U}.\n{5}{U}: Until end of turn, this land becomes a 7/7 blue Giant creature with ward {3}. It's still a land. (Whenever it becomes the target of a spell or ability an opponent controls, counter it unless that player pays {3}.)","produced_mana":["U"]}, { tap: 'maybe', colors: ['U'], needLandCount: 1 }],
+  [{"name":"Starting Town","type_line":"Land — Town","oracle_text":"This land enters tapped unless it's your first, second, or third turn of the game.\n{T}: Add {C}.\n{T}, Pay 1 life: Add one mana of any color.","produced_mana":["B","C","G","R","U","W"]}, { tap: 'maybe', needTurnMax: 3 }],
+  [{"name":"Floodfarm Verge","type_line":"Land","oracle_text":"{T}: Add {W}.\n{T}: Add {U}. Activate only if you control a Plains or an Island.","produced_mana":["U","W"]}, { tap: 'never', baseColors: ['W'], condColors: { U: { need: ['plains','island'] } } }],
+  [{"name":"Blackcleave Cliffs","type_line":"Land","oracle_text":"This land enters tapped unless you control two or fewer other lands.\n{T}: Add {B} or {R}.","produced_mana":["B","R"]}, { tap: 'maybe', needLandCount: 2 }],
+  [{"name":"Glacial Fortress","type_line":"Land","oracle_text":"This land enters tapped unless you control a Plains or an Island.\n{T}: Add {W} or {U}.","produced_mana":["U","W"]}, { tap: 'maybe', needTypes: ['plains','island'] }],
+  [{"name":"Talon Gates of Madara","type_line":"Land — Gate","oracle_text":"When this land enters, up to one target creature phases out.\n{T}: Add {C}.\n{1}, {T}: Add one mana of any color.\n{4}: Put this card from your hand onto the battlefield.","produced_mana":["B","C","G","R","U","W"]}, { tap: 'never', colors: ['C'] }],
+];
+let detKo = 0;
+for (const [card, attendu] of cartes) {
+  const p = det.detecterProfilTerrain({ ...card, oracle_text: card.oracle_text }, ['W','U','B','R'], det.normaliserNom(card.name));
+  const vu = { tap: p.tap, colors: p.colors, ...(p.conditions || {}) };
+  const ko = Object.entries(attendu).filter(([k, v]) => JSON.stringify(vu[k]) !== JSON.stringify(v));
+  if (ko.length) detKo++;
+  console.log(`${ko.length ? '  KO ' : '  ok '} ${card.name}${ko.length ? ' → ' + ko.map(([k, v]) => `${k} attendu ${JSON.stringify(v)}, lu ${JSON.stringify(vu[k])}`).join(' ; ') : ''}`);
+}
+console.log(`Lecture des cartes : ${cartes.length - detKo}/${cartes.length} OK`);
+diff += detKo;
 
 if (viol > 0 || diff > 0) { console.log('\n❌ ÉCHEC'); process.exit(1); } else console.log('\n✅ Tous les tests passent');

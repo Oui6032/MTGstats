@@ -13,12 +13,6 @@
             background: #f9f9f9; 
             color: #333; 
         }
-        h1 { 
-            margin-bottom: 0.5rem; 
-            display: flex; 
-            align-items: center; 
-            gap: 0.75rem; 
-        }
         .intro {
             color: #555;
             margin-bottom: 1.5rem;
@@ -61,20 +55,6 @@
             color: var(--muted); 
             flex-grow: 1;
         }
-        
-        .mana-logo {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2em;
-            height: 2em;
-            flex-shrink: 0;
-        }
-        .mana-logo img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-        }
 
         footer {
             margin-top: 3rem;
@@ -85,6 +65,7 @@
         footer a { color: #0366d6; text-decoration: none; }
         footer a:hover { text-decoration: underline; }
     </style>
+    <link rel="icon" type="image/png" href="favicon.png">
     <link rel="stylesheet" href="theme.css">
 </head>
 <body class="dark">
@@ -105,7 +86,7 @@
         </a>
         <a class="card" href="hypergeometrique.html">
             <h2>Calculateur hypergéométrique multivarié</h2>
-            <p>Calcule la probabilité de tirer des quantités dans plusieurs catégories (terrains, créatures, sorts, etc.) dans une main de n cartes.</p>
+            <p>Calcule la probabilité de voir des quantités dans plusieurs catégories (terrains, créatures, sorts, etc.) : en main de départ ou en cours de partie, par exemple sur le top 5 de la bibliothèque.</p>
         </a>
         <a class="card" href="sphinx.html">
             <h2>Probabilité Sphinx's Approach</h2>
@@ -118,7 +99,7 @@
     </div>
 
     <footer>
-        MTGStats — aucune donnée stockée. Code open source sur <a href="https://github.com/Oui6032/" target="_blank" rel="noopener">GitHub</a>.
+        MTGStats — aucune donnée stockée. Code open source sur <a href="https://github.com/Oui6032/MTGstats" target="_blank" rel="noopener">GitHub</a>.
     </footer>
 </body>
 </html>

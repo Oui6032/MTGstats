@@ -19,45 +19,9 @@
         .error { color: #d73a49; }
         .info { font-size: 0.9rem; color: var(--muted); margin-top: 1rem; font-style: italic; }
         .verification { font-size: 0.9rem; color: #0366d6; margin-bottom: 1rem; font-weight: bold; }
-        
-        /* Bouton retour */
-        .back-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            background: white;
-            border: 1px solid #d1d5da;
-            color: #333;
-            padding: 0.5rem 1rem;
-            border-radius: 6px;
-            text-decoration: none;
-            font-size: 0.95rem;
-            margin-bottom: 1.5rem;
-            transition: background 0.2s, box-shadow 0.2s;
-        }
-        .back-btn:hover { background: #f0f0f0; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .back-btn svg { width: 1em; height: 1em; }
 
-        /* Logo cliquable */
-        h1 { display: flex; align-items: center; gap: 0.75rem; }
-        .mana-logo-link {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2em;
-            height: 2em;
-            flex-shrink: 0;
-            text-decoration: none;
-            transition: transform 0.2s;
-        }
-        .mana-logo-link:hover { transform: scale(1.1); }
-        .mana-logo-link img { width: 100%; height: 100%; object-fit: contain; }
-        .guide-box { background: white; border: 1px solid #e1e4e8; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.5rem; }
-        .guide-box summary { cursor: pointer; font-weight: bold; outline: none; }
-        .guide-box summary:hover { text-decoration: underline; }
-        .guide-content { font-size: 0.9rem; line-height: 1.5; color: #444; }
-        .guide-content li { margin-bottom: 0.35rem; }
     </style>
+    <link rel="icon" type="image/png" href="favicon.png">
     <link rel="stylesheet" href="theme.css">
 </head>
 <body class="dark">
@@ -76,7 +40,7 @@
                 <li><strong>Remplis l'état actuel</strong> : combien de Sphinx's Approach dans le deck, combien sont déjà passés (cimetière, exil…), combien sont en main, combien d'autres cartes sont déjà passées, et combien de wincons tu as déjà en main.</li>
                 <li><strong>Résultat 1</strong> : probabilité de réunir les 3 wincons avant de bloquer.</li>
                 <li><strong>Résultat 2</strong> : probabilité de pouvoir cycler jusqu'à vider la bibliothèque (moins de 4 cartes restantes).</li>
-                <li><strong>Résultat 3</strong> : nombre moyen de cartes piochées avant d'avoir les 3 wincons.</li>
+                <li><strong>Résultat 3</strong> : nombre moyen de cartes piochées avant d'avoir les wincons manquantes, en ne comptant que les parties où ça réussit.</li>
             </ul>
             <p>Le calcul est exact (pas de simulation au hasard) et se met à jour à chaque modification.</p>
         </div>
@@ -280,7 +244,7 @@
             html += `<p>Probabilité de <strong>vider entièrement la bibliothèque</strong> (continuer à cycler jusqu'à ce qu'il reste moins de 4 cartes).</p>`;
             
             html += `<div class="big-number-tertiary">${cartesPiochéesMoy.toFixed(1)} cartes</div>`;
-            html += `<p>Nombre moyen de cartes piochées pour avoir nos <strong>3 conditions de victoire</strong> en main.</p>`;
+            html += `<p>Nombre moyen de cartes piochées pour réunir les <strong>${W} wincon${W > 1 ? 's' : ''}</strong> manquante${W > 1 ? 's' : ''}, <em>dans les parties où ça réussit</em>.</p>`;
             
             html += `<table>`;
             html += `<tr><th>Paramètre</th><th>Valeur</th></tr>`;

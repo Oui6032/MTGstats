@@ -17,36 +17,6 @@
         h1 { font-size: 1.4rem; margin-bottom: 1rem; display: flex; align-items: center; justify-content: center; gap: 0.75rem; }
         h2 { font-size: 1.1rem; margin-top: 1.5rem; margin-bottom: 0.8rem; text-align: left; }
 
-        /* Bouton retour + logo (mêmes styles que les autres pages) */
-        .back-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            background: white;
-            border: 1px solid #d1d5da;
-            color: #333;
-            padding: 0.5rem 1rem;
-            border-radius: 6px;
-            text-decoration: none;
-            font-size: 0.95rem;
-            margin-bottom: 1.5rem;
-            transition: background 0.2s, box-shadow 0.2s;
-        }
-        .back-btn:hover { background: #f0f0f0; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .back-btn svg { width: 1em; height: 1em; }
-        .mana-logo-link {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2em;
-            height: 2em;
-            flex-shrink: 0;
-            text-decoration: none;
-            transition: transform 0.2s;
-        }
-        .mana-logo-link:hover { transform: scale(1.1); }
-        .mana-logo-link img { width: 100%; height: 100%; object-fit: contain; }
-
         .drop-zone { background: var(--card-bg); border: 2px dashed #ccc; border-radius: 12px; padding: 2rem 1rem; text-align: center; color: var(--muted); margin-bottom: 1rem; cursor: pointer; transition: border-color 0.2s; }
         .drop-zone.active { border-color: var(--primary); background: #e6ffe6; }
         .drop-zone input { display: none; }
@@ -78,9 +48,6 @@
         .btn-outline:hover { background: #e6ffe6; }
         .btn-debug { background: #6a737d; font-size: 0.8rem; padding: 0.4rem; margin-top: 0.5rem;}
 
-        .matchup-list { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
-        .matchup-item { display: flex; align-items: center; gap: 0.5rem; background: var(--card-bg); padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border); }
-        .matchup-item .remove-btn { background: none; border: none; color: var(--danger); font-size: 1.2rem; cursor: pointer; margin-left: auto; }
 
         .collapsible-section {
             margin-top: 1.5rem;
@@ -98,25 +65,15 @@
         .collapsible-section summary:hover { text-decoration: underline; }
         .collapsible-section[open] summary { margin-bottom: 0.5rem; }
 
-        .matrix-table { border-collapse: collapse; font-size: 0.8rem; }
-        .matrix-table th, .matrix-table td { border: 1px solid var(--border); padding: 0.3rem; text-align: center; }
-        .matrix-table th { background: #f0f0f0; font-weight: normal; }
-        .matrix-self { background: #e0e0e0; }
-        .matrix-cell { cursor: pointer; width: 2rem; height: 2rem; }
-        .matrix-cell:hover { background: #f0f0f0; }
-        .matrix-past { background: #ccc; }
 
-        .search-box { margin-top: 0.5rem; }
-        .search-box input { width: 100%; padding: 0.4rem; border: 1px solid #ccc; border-radius: 4px; }
-        .search-results { max-height: 150px; overflow-y: auto; border: 1px solid var(--border); border-radius: 4px; margin-top: 0.25rem; }
-        .search-result { padding: 0.4rem; cursor: pointer; }
-        .search-result:hover { background: #f0f0f0; }
 
         #result { margin-top: 2rem; background: var(--card-bg); padding: 1.5rem; border-radius: 10px; border: 1px solid var(--border); }
         .verdict { font-size: 1.8rem; font-weight: bold; text-align: center; margin: 1rem 0; }
         .verdict.safe { color: var(--primary); }
         .verdict.out { color: var(--danger); }
         .verdict.bubble { color: var(--warning); }
+        .proba-box { text-align: center; line-height: 1.7; margin: 0.5rem 0 1rem; }
+        .proba-main { font-size: 1.25rem; }
         .scenario-box { background: #f1f8ff; border-left: 4px solid #0366d6; padding: 1rem; margin-top: 1rem; font-size: 0.9rem; }
         .scenario-box h4 { margin: 0 0 0.5rem 0; color: #0366d6; }
         .scenario-box ul { padding-left: 1.2rem; margin: 0; }
@@ -149,21 +106,6 @@
         .tuto-content ul, .tuto-content ol { padding-left: 1.4rem; margin: 0.4rem 0; }
         .tuto-content li { margin-bottom: 0.35rem; }
 
-        .add-matchup-panel {
-            margin-top: 0.75rem;
-            padding: 0.75rem;
-            background: #f8f9fa;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-        }
-        .add-matchup-panel select {
-            width: 100%;
-            padding: 0.5rem;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            font-size: 0.95rem;
-            margin-bottom: 0.5rem;
-        }
         /* Mode sombre (le reste est dans theme.css) */
         body.dark { --bg: #121212; --card-bg: #1e1e1e; --text: #e0e0e0; --border: #333; --selected: #1f3a28; }
         body.dark .drop-zone { border-color: #444; }
@@ -172,11 +114,9 @@
         body.dark .player-card.is-opponent, body.dark .pairings-box { background: #3a3015; }
         body.dark .round-banner, body.dark .scenario-box { background: #132a40; }
         body.dark .round-banner, body.dark .scenario-box h4, body.dark .draw-outcome, body.dark .loader { color: #58a6ff; }
-        body.dark .player-card .rank-badge, body.dark .matrix-table th, body.dark .status-table th,
-        body.dark .matrix-cell:hover, body.dark .search-result:hover { background: #2c2c2c; }
-        body.dark .matrix-self { background: #333; }
-        body.dark .matrix-past { background: #444; }
+        body.dark .player-card .rank-badge, body.dark .status-table th { background: #2c2c2c; }
     </style>
+    <link rel="icon" type="image/png" href="favicon.png">
     <link rel="stylesheet" href="theme.css">
 </head>
 <body class="dark">
@@ -195,22 +135,29 @@
 
             <h3>Comment l'utiliser ?</h3>
             <ol>
-                <li><strong>Importe le classement</strong> : scanne une capture d'écran Companion (onglet CLASSEMENT) ou importe un CSV GetPaird. Les joueurs sont remplis automatiquement.</li>
+                <li><strong>Importe le classement</strong> : scanne une capture d'écran Companion (onglet CLASSEMENT) ou importe un CSV GetPaird. Les joueurs sont remplis automatiquement. Si des joueurs sont déjà chargés, l'outil demande s'il faut les <em>remplacer</em> (nouveau tournoi) ou les <em>compléter</em> (autres captures du même tournoi). Le bouton <em>🗑️ Réinitialiser</em> vide tout.</li>
                 <li><strong>Désigne-toi</strong> : clique sur le bouton <em>Moi</em> sur ta ligne.</li>
-                <li><strong>Désigne ton adversaire</strong> (optionnel) : clique sur <em>Adversaire</em> sur sa ligne. Si tu ne le fais pas, l'outil le déduit par rang adjacent.</li>
-                <li><strong>Ajoute les affrontements passés</strong> : via la matrice (clic = ajouter/retirer) ou le bouton <em>+ Ajouter un affrontement passé</em>. C'est important pour éviter que la simulation ne fasse rejouer deux joueurs qui se sont déjà rencontrés.</li>
+                <li><strong>Désigne ton adversaire</strong> (optionnel) : clique sur <em>Adversaire</em> sur sa ligne. Si tu ne le fais pas, l'outil suppose la dernière ronde appariée dans l'ordre du classement (1er contre 2e, 3e contre 4e…).</li>
                 <li><strong>Lance le calcul</strong> : <em>Lancer le calcul (pour moi)</em> te donne le verdict pour un ID. Le bouton <em>Analyser tous les joueurs</em> liste qui peut ID.</li>
             </ol>
 
             <h3>Lecture du verdict</h3>
             <ul>
-                <li><strong>✅ Safe</strong> : même dans le pire cas (tous les autres gagnent), tu restes Top 8 avec un ID.</li>
-                <li><strong>⚠️ Bulle</strong> : tu peux passer Top 8 selon les résultats des autres matchs. La section « Solutions possibles » liste les duels qui te font passer.</li>
-                <li><strong>❌ Out</strong> : même avec les meilleurs résultats, un ID ne te suffit pas.</li>
+                <li><strong>✅ Safe</strong> : Top 8 dans au moins 95 % des cas. <strong>« garanti »</strong> : même dans le pire scénario (tous les résultats et départages contre toi), tu restes Top 8.</li>
+                <li><strong>⚠️ Bulle</strong> : Top 8 entre 5 et 95 % des cas, selon les résultats des autres matchs. La section « Solutions possibles » liste les duels qui te font gagner des places ; il en faut parfois plusieurs.</li>
+                <li><strong>❌ Out</strong> : Top 8 dans moins de 5 % des cas (ou impossible même dans le meilleur scénario).</li>
+                <li><strong>% Top 8</strong> : l'outil rejoue la dernière ronde des milliers de fois (OMW qui bouge un peu) et compte combien de fois tu finis Top 8. Il donne aussi ton rang le plus probable et une fourchette (90 % des cas).</li>
+            </ul>
+
+            <h3>Ce que font les autres tables</h3>
+            <ul>
+                <li>Si les deux joueurs passent Top 8 à coup sûr avec un ID, ils font <strong>ID</strong>.</li>
+                <li>Si l'un des deux ne passe pas avec un ID (ou aurait besoin d'au moins 3 résultats favorables ailleurs), ils <strong>jouent</strong> : il y a forcément un vainqueur.</li>
+                <li>Sinon, l'issue est incertaine : ID ou match, une chance sur deux.</li>
             </ul>
 
             <h3>Limites</h3>
-            <p>La simulation suppose des appariements par rang sans rejouer les affrontements que tu as saisis. Plus tu renseignes d'affrontements passés, plus le résultat est fiable.</p>
+            <p>L'outil devine les appariements des autres tables (par points) et ne connaît que les départages affichés avant la ronde. Or l'OMW bouge pendant la dernière ronde (de 2 à 3 points de % en général) : par prudence, ton OMW est compté 10 % plus bas (après un ID, ton adversaire a autant de points que toi et peut te passer devant à l'OMW). Testé sur des tournois simulés : un « Safe » finit Top 8 dans la quasi-totalité des cas, mais ce n'est jamais une garantie absolue.</p>
         </div>
     </details>
 
@@ -221,35 +168,19 @@
     </div>
     <button class="btn btn-outline" onclick="document.getElementById('csvInput').click()">Importer un CSV (GetPaird)</button>
     <input type="file" id="csvInput" accept=".csv" style="display:none" onchange="handleCSV(this.files[0])">
+    <button class="btn btn-outline" onclick="if (players.length === 0 || confirm('Effacer tous les joueurs ?')) reinitialiser()">🗑️ Réinitialiser</button>
     <div class="loader" id="loader">Analyse des fichiers en cours...</div>
 
     <div id="roundBanner" class="round-banner" style="display:none;"></div>
     <div id="missingBanner" class="warning-banner" style="display:none;"></div>
 
-    <details class="collapsible-section" open>
+    <details class="collapsible-section">
         <summary>Joueurs (classés par rang)</summary>
         <p style="font-size: 0.85rem; color: var(--muted); margin-top: 0;">Clique sur "Moi" sur ta ligne et sur "Adversaire" sur celle de ton adversaire (ou laisse vide, on le déduira).</p>
         <div class="player-list" id="playerList">
             <p style="color: var(--muted); text-align: center;">Aucun joueur pour le moment.</p>
         </div>
         <button class="btn btn-outline" onclick="addPlayer()">+ Ajouter un joueur manuellement</button>
-    </details>
-
-    <details class="collapsible-section">
-        <summary>Matrice des affrontements passés</summary>
-        <p style="font-size: 0.85rem; color: var(--muted); margin-top: 0;">Cliquez sur une case pour ajouter/retirer un affrontement passé.</p>
-        <div id="matrixContainer"></div>
-    </details>
-
-    <details class="collapsible-section">
-        <summary>Liste des affrontements passés</summary>
-        <div class="matchup-list" id="matchupList"></div>
-        <button class="btn btn-outline" onclick="toggleAddMatchupPanel()">+ Ajouter un affrontement passé</button>
-        <div id="addMatchupPanel" class="add-matchup-panel hidden-section">
-            <select id="addMatchupSelectA"></select>
-            <select id="addMatchupSelectB"></select>
-            <button class="btn" onclick="validerAddMatchupPanel()">Ajouter</button>
-        </div>
     </details>
 
     <button class="btn" style="margin-top: 1.5rem;" onclick="calculer()">Lancer le calcul (pour moi)</button>
@@ -273,7 +204,6 @@
 
         let players = [];
         let nextId = 1;
-        let matchups = [];
         let myPlayerId = null;
         let opponentId = null;
         let showAllInAnalysis = false;
@@ -338,11 +268,6 @@
                     <div class="actions">
                         <button class="btn-action ${isMe ? 'active-me' : ''}" onclick="setMe(${p.id})">${isMe ? '✅ Moi' : 'Moi'}</button>
                         <button class="btn-action ${isOpponent ? 'active-opp' : ''}" onclick="setOpponent(${p.id})">${isOpponent ? '🤝 Adversaire' : 'Adversaire'}</button>
-                        <button class="btn-action" onclick="toggleSearch(${p.id})">+ Affrontement</button>
-                    </div>
-                    <div id="search-${p.id}" class="search-box hidden-section">
-                        <input type="text" id="search-input-${p.id}" placeholder="Rechercher un joueur..." oninput="filterSearch(${p.id})">
-                        <div id="search-results-${p.id}" class="search-results"></div>
                     </div>
                 `;
                 container.appendChild(card);
@@ -364,126 +289,34 @@
         function addPlayer() {
             const maxRank = players.reduce((max, p) => Math.max(max, p.rank || 0), 0);
             players.push({ id: nextId++, nom: 'Nouveau Joueur', points: 0, omw: 0, gw: 0, rank: maxRank + 1 });
-            renderPlayers(); renderAllMatchups(); renderMatrix();
+            renderPlayers();
         }
-        function removePlayer(id) { players = players.filter(p => p.id !== id); if (myPlayerId === id) myPlayerId = null; if (opponentId === id) opponentId = null; renderPlayers(); renderAllMatchups(); renderMatrix(); }
-        function updatePlayer(id, field, value) { const p = players.find(p => p.id === id); if (p) { p[field] = value; if (p.missing) p.missing = false; } renderAllMatchups(); renderMatrix(); }
+        function removePlayer(id) { players = players.filter(p => p.id !== id); if (myPlayerId === id) myPlayerId = null; if (opponentId === id) opponentId = null; renderPlayers(); }
+        function updatePlayer(id, field, value) { const p = players.find(p => p.id === id); if (p) { p[field] = value; if (p.missing) p.missing = false; } }
         function setMe(id) { myPlayerId = (myPlayerId === id) ? null : id; if (opponentId === myPlayerId) opponentId = null; renderPlayers(); }
         function setOpponent(id) { opponentId = (opponentId === id) ? null : id; if (opponentId === myPlayerId) myPlayerId = null; renderPlayers(); }
 
-        function toggleSearch(playerId) {
-            const box = document.getElementById(`search-${playerId}`);
-            if (!box) return;
-            box.classList.toggle('hidden-section');
-            if (!box.classList.contains('hidden-section')) {
-                const input = document.getElementById(`search-input-${playerId}`);
-                input.value = '';
-                filterSearch(playerId);
-                input.focus();
-            }
+        // Remet la page à zéro : joueurs, choix Moi/Adversaire, bandeaux et résultat
+        function reinitialiser() {
+            players = []; nextId = 1;
+            myPlayerId = null; opponentId = null;
+            showAllInAnalysis = false; currentOutcome = 'draw'; pairingsVisible = false;
+            ['roundBanner', 'missingBanner', 'debugContainer'].forEach(id => document.getElementById(id).style.display = 'none');
+            document.getElementById('ocrText').value = '';
+            document.getElementById('result').innerHTML = '<p style="text-align: center; color: var(--muted);">Remplissez les joueurs et lancez le calcul.</p>';
+            renderPlayers();
         }
 
-        function filterSearch(playerId) {
-            const input = document.getElementById(`search-input-${playerId}`);
-            const results = document.getElementById(`search-results-${playerId}`);
-            if (!input || !results) return;
-            const q = input.value.trim().toLowerCase();
-            const others = players.filter(p => p.id !== playerId);
-            const filtered = q ? others.filter(p => p.nom.toLowerCase().includes(q)) : others;
-            results.innerHTML = filtered.map(p => `<div class="search-result" onclick="addMatchupFromSearch(${playerId}, ${p.id})">${p.nom}</div>`).join('') || '<div style="color: var(--muted); padding:0.4rem;">Aucun résultat</div>';
-        }
-
-        function addMatchupFromSearch(id1, id2) {
-            if (id1 === id2) { alert('Un joueur ne peut pas s\'affronter lui-même.'); return; }
-            if (hasPlayed(id1, id2)) { alert('Un affrontement passé existe déjà pour cette paire.'); return; }
-            matchups.push({ joueurA: id1, joueurB: id2 });
-            renderAllMatchups(); renderMatrix();
-            toggleSearch(id1);
-        }
-
-        function renderAllMatchups() {
-            const container = document.getElementById('matchupList');
-            container.innerHTML = '';
-            if (matchups.length === 0) {
-                container.innerHTML = '<p style="color: var(--muted);">Aucun affrontement passé enregistré.</p>';
-                return;
-            }
-            matchups.forEach(m => {
-                const pA = players.find(p => p.id === m.joueurA);
-                const pB = players.find(p => p.id === m.joueurB);
-                if (!pA || !pB) return;
-                const div = document.createElement('div');
-                div.className = 'matchup-item';
-                div.innerHTML = `<strong>${pA.nom}</strong> vs <strong>${pB.nom}</strong> <button class="remove-btn" onclick="removeAllMatchup(${m.joueurA}, ${m.joueurB})">✕</button>`;
-                container.appendChild(div);
-            });
-        }
-
-        function removeAllMatchup(id1, id2) {
-            const idx = matchups.findIndex(m => (m.joueurA === id1 && m.joueurB === id2) || (m.joueurA === id2 && m.joueurB === id1));
-            if (idx !== -1) matchups.splice(idx, 1);
-            renderAllMatchups(); renderMatrix();
-        }
-
-        function toggleAddMatchupPanel() {
-            const panel = document.getElementById('addMatchupPanel');
-            if (!panel) return;
-            if (panel.classList.contains('hidden-section')) {
-                const selA = document.getElementById('addMatchupSelectA');
-                const selB = document.getElementById('addMatchupSelectB');
-                const opts = players.map(p => `<option value="${p.id}">${p.nom}</option>`).join('');
-                selA.innerHTML = opts;
-                selB.innerHTML = opts;
-                if (players.length >= 2) selB.selectedIndex = 1;
-                panel.classList.remove('hidden-section');
-            } else {
-                panel.classList.add('hidden-section');
-            }
-        }
-
-        function validerAddMatchupPanel() {
-            const idA = parseInt(document.getElementById('addMatchupSelectA').value);
-            const idB = parseInt(document.getElementById('addMatchupSelectB').value);
-            if (!idA || !idB) return;
-            if (idA === idB) { alert('Un joueur ne peut pas s\'affronter lui-même.'); return; }
-            if (hasPlayed(idA, idB)) { alert('Un affrontement passé existe déjà pour cette paire.'); return; }
-            matchups.push({ joueurA: idA, joueurB: idB });
-            renderAllMatchups(); renderMatrix();
-            document.getElementById('addMatchupPanel').classList.add('hidden-section');
-        }
-
-        function renderMatrix() {
-            const container = document.getElementById('matrixContainer');
-            if (players.length < 2) { container.innerHTML = '<p style="color: var(--muted);">Ajoutez au moins 2 joueurs.</p>'; return; }
-
-            let html = '<table class="matrix-table"><tr><th></th>';
-            players.forEach(p => { html += `<th>${p.nom}</th>`; });
-            html += '</tr>';
-
-            players.forEach((p1, i) => {
-                html += `<tr><th>${p1.nom}</th>`;
-                players.forEach((p2, j) => {
-                    if (i === j) { html += '<td class="matrix-self"></td>'; return; }
-                    const isPast = hasPlayed(p1.id, p2.id);
-                    let cls = 'matrix-cell';
-                    if (isPast) cls += ' matrix-past';
-                    html += `<td class="${cls}" onclick="onMatrixClick(${p1.id}, ${p2.id})" title="${isPast ? 'Affrontement passé (cliquer pour retirer)' : 'Cliquer pour ajouter un affrontement passé'}"></td>`;
-                });
-                html += '</tr>';
-            });
-            html += '</table>';
-            container.innerHTML = html;
-        }
-
-        function onMatrixClick(id1, id2) {
-            const idx = matchups.findIndex(m => (m.joueurA === id1 && m.joueurB === id2) || (m.joueurA === id2 && m.joueurB === id1));
-            if (idx !== -1) { matchups.splice(idx, 1); renderMatrix(); renderAllMatchups(); return; }
-            matchups.push({ joueurA: id1, joueurB: id2 });
-            renderMatrix(); renderAllMatchups();
+        // Avant un import : si des joueurs sont déjà là, remplacer (nouveau tournoi) ou compléter (même tournoi) ?
+        function preparerImport() {
+            if (players.length === 0) return;
+            const remplacer = confirm(`${players.length} joueurs sont déjà chargés.\n\nOK : REMPLACER par ce nouvel import (autre tournoi)\nAnnuler : COMPLÉTER la liste (autres captures du même tournoi)`);
+            if (remplacer) reinitialiser();
         }
 
         async function handleFiles(files) {
             if (!files || files.length === 0) return;
+            preparerImport();
             const loader = document.getElementById('loader');
             const debugContainer = document.getElementById('debugContainer');
             const ocrTextArea = document.getElementById('ocrText');
@@ -531,10 +364,13 @@
             if (allExtractedPlayers.length > 0) addPlayersWithoutDuplicates(allExtractedPlayers);
             else { alert("Aucun joueur détecté."); debugContainer.style.display = 'block'; }
             loader.style.display = 'none';
+            document.getElementById('fileInput').value = ''; // permet de réimporter le même fichier
         }
 
         function handleCSV(file) {
             if (!file) return;
+            preparerImport();
+            document.getElementById('csvInput').value = ''; // permet de réimporter le même fichier
             const reader = new FileReader();
             reader.onload = (e) => {
                 const text = e.target.result;
@@ -544,6 +380,24 @@
                 else alert("Aucun joueur détecté dans le CSV.");
             };
             reader.readAsText(file);
+        }
+
+        // Découpe une ligne CSV en respectant les guillemets : "Lier, Disciple of the Drowned" reste un seul champ
+        function splitCSVLine(line) {
+            const cols = [];
+            let cur = '', inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const c = line[i];
+                if (inQuotes) {
+                    if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+                    else if (c === '"') inQuotes = false;
+                    else cur += c;
+                } else if (c === '"') inQuotes = true;
+                else if (c === ',') { cols.push(cur.trim()); cur = ''; }
+                else cur += c;
+            }
+            cols.push(cur.trim());
+            return cols;
         }
 
         function parseCSV(text) {
@@ -556,7 +410,7 @@
                 const l = lines[i].trim();
                 if (l.startsWith('"Rank"') || l.startsWith('Rank,')) {
                     headerIndex = i;
-                    headerCols = l.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+                    headerCols = splitCSVLine(l);
                     break;
                 }
             }
@@ -572,7 +426,7 @@
             for (let i = headerIndex + 1; i < lines.length; i++) {
                 const l = lines[i].trim();
                 if (!l) continue;
-                const cols = l.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+                const cols = splitCSVLine(l);
                 if (cols.length <= Math.max(rankIdx, playerIdx, pointsIdx)) continue;
                 const rank = parseInt(cols[rankIdx]);
                 const nom = cols[playerIdx];
@@ -745,7 +599,7 @@
                 }
             }
 
-            renderPlayers(); renderAllMatchups(); renderMatrix();
+            renderPlayers();
             updateMissingBanner();
         }
 
@@ -762,281 +616,256 @@
             return a.nom.localeCompare(b.nom);
         }
 
-        function hasPlayed(aId, bId) {
-            return matchups.some(m => (m.joueurA === aId && m.joueurB === bId) || (m.joueurA === bId && m.joueurB === aId));
+        // Dernière ronde supposée pour TOUT le tournoi, la même pour chaque ligne : appariement dans l'ordre
+        // du classement (1-2, 3-4, 5-6…). Si tu as désigné ton adversaire, ta table est fixée et les autres
+        // joueurs sont appariés dans l'ordre entre eux.
+        function adversairesSupposes() {
+            const tables = (myPlayerId !== null && opponentId !== null)
+                ? [{ p1_id: myPlayerId, p2_id: opponentId }, ...generatePairingsForTarget(myPlayerId, opponentId)]
+                : generatePairingsForTarget(null, null);
+            const adv = new Map();
+            tables.forEach(t => { adv.set(t.p1_id, t.p2_id); adv.set(t.p2_id, t.p1_id); });
+            return adv;
         }
 
-        function findRealisticOpponent(playerId) {
-            const p = players.find(x => x.id === playerId);
-            if (!p) return null;
-            const sorted = players.slice().sort((a, b) => (a.rank || 9999) - (b.rank || 9999));
-            const idx = sorted.findIndex(x => x.id === playerId);
-            for (let d = 1; d < sorted.length; d++) {
-                for (const dir of [1, -1]) {
-                    const j = idx + dir * d;
-                    if (j < 0 || j >= sorted.length) continue;
-                    const cand = sorted[j];
-                    if (!hasPlayed(playerId, cand.id)) return cand;
-                }
-            }
-            return players.find(o => o.id !== playerId);
+        function adversairePour(playerId) {
+            const advId = adversairesSupposes().get(playerId);
+            if (advId !== undefined) return players.find(p => p.id === advId) || null;
+            // Pas d'adversaire (le dernier, en nombre impair, a le bye) : on prend le joueur juste au-dessus
+            const tri = players.slice().sort(sortPlayers);
+            const i = tri.findIndex(p => p.id === playerId);
+            return tri[i - 1] || tri[i + 1] || null;
         }
 
+        // Appariements supposés des autres tables : par ordre de classement (1er contre 2e, 3e contre 4e…).
+        // Le dernier, s'ils sont en nombre impair, a le bye et ne compte pas.
         function generatePairingsForTarget(targetId, oppId) {
-            const playingPlayers = players.filter(p => p.id !== targetId && p.id !== oppId).sort(sortPlayers);
+            const joueurs = players.filter(p => p.id !== targetId && p.id !== oppId).sort(sortPlayers);
             const pairings = [];
-            const usedIds = new Set();
-
-            for (let i = 0; i < playingPlayers.length; i++) {
-                const p1 = playingPlayers[i];
-                if (usedIds.has(p1.id)) continue;
-                let opponentIndex = -1;
-                for (let j = i + 1; j < playingPlayers.length; j++) {
-                    const p2 = playingPlayers[j];
-                    if (usedIds.has(p2.id)) continue;
-                    if (!hasPlayed(p1.id, p2.id)) { opponentIndex = j; break; }
-                }
-                if (opponentIndex !== -1) {
-                    const p2 = playingPlayers[opponentIndex];
-                    pairings.push({ p1_id: p1.id, p2_id: p2.id });
-                    usedIds.add(p1.id); usedIds.add(p2.id);
-                } else {
-                    for (let j = i + 1; j < playingPlayers.length; j++) {
-                        if (!usedIds.has(playingPlayers[j].id)) {
-                            const p2 = playingPlayers[j];
-                            pairings.push({ p1_id: p1.id, p2_id: p2.id });
-                            usedIds.add(p1.id); usedIds.add(p2.id); break;
-                        }
-                    }
-                }
-            }
+            for (let i = 0; i + 1 < joueurs.length; i += 2) pairings.push({ p1_id: joueurs[i].id, p2_id: joueurs[i + 1].id });
             return pairings;
         }
 
-        function worstRankForPlayerFullRound(targetId) {
-            const target = players.find(p => p.id === targetId);
-            if (!target) return 999;
-            const opp = findRealisticOpponent(targetId);
-            if (!opp) return 999;
-
-            const pairings = generatePairingsForTarget(targetId, opp.id);
-
-            let sim = players.map(p => ({ ...p }));
-            const tS = sim.find(p => p.id === targetId);
-            const oS = sim.find(p => p.id === opp.id);
-            tS.points += 1;
-            oS.points += 1;
-
-            for (const pair of pairings) {
-                const p1 = sim.find(p => p.id === pair.p1_id);
-                const p2 = sim.find(p => p.id === pair.p2_id);
-                if (!p1 || !p2) continue;
-
-                let bestRank = -1;
-                let bestIssue = null;
-
-                for (const issue of [0, 1, 2]) {
-                    if (issue === 0) p1.points += 3;
-                    else if (issue === 1) p2.points += 3;
-                    else { p1.points += 1; p2.points += 1; }
-
-                    const temp = sim.map(x => ({ ...x })).sort(sortPlayers);
-                    const rank = temp.findIndex(x => x.id === targetId) + 1;
-
-                    if (issue === 0) p1.points -= 3;
-                    else if (issue === 1) p2.points -= 3;
-                    else { p1.points -= 1; p2.points -= 1; }
-
-                    if (rank > bestRank) { bestRank = rank; bestIssue = issue; }
-                }
-
-                if (bestIssue === 0) p1.points += 3;
-                else if (bestIssue === 1) p2.points += 3;
-                else { p1.points += 1; p2.points += 1; }
-            }
-
-            sim.sort(sortPlayers);
-            return sim.findIndex(p => p.id === targetId) + 1;
-        }
-
-        function getSafePlayers() {
-            const safe = new Set();
-            players.forEach(p => {
-                const rank = worstRankForPlayerFullRound(p.id);
-                if (rank <= 8) safe.add(p.id);
-            });
-            return safe;
-        }
-
         function resolveOpponent() {
-            if (opponentId !== null) return players.find(p => p.id === opponentId) || null;
             if (myPlayerId === null) return null;
-            return findRealisticOpponent(myPlayerId);
+            return adversairePour(myPlayerId);
+        }
+
+        // Prépare la dernière ronde pour « moi » : mes points et ceux de mon adversaire selon mon résultat,
+        // marge de sécurité de 10 % sur mon OMW (calibrée avec tests/top8.simulation.js), et appariements des autres joueurs.
+        // Clé du calcul : chaque match ne touche que ses deux joueurs, donc mon rang = 1 + (joueurs devant moi),
+        // et chaque match y contribue indépendamment. Pas besoin de retrier tout le classement à chaque essai.
+        // --- CE QUE FONT LES AUTRES TABLES ---
+        // Pour chaque joueur, sa situation s'il fait ID avec son adversaire probable :
+        //  'safe'  : Top 8 même dans le pire cas → il fera ID si son adversaire est aussi safe
+        //  'perdu' : un ID ne suffit pas, ou il lui faudrait au moins 3 résultats favorables → il joue pour gagner
+        //  'bulle' : entre les deux → il peut faire ID ou jouer
+        // Calculé une fois avec le modèle « naïf » (toutes les issues possibles partout), puis gardé en cache.
+        let cacheIntentions = { sig: null, map: null };
+        function intentionsJoueurs() {
+            const sig = players.map(p => p.id + ':' + p.points + ':' + p.omw).join('|') + '|' + myPlayerId + '|' + opponentId;
+            if (cacheIntentions.sig === sig) return cacheIntentions.map;
+            const map = new Map();
+            const tri = players.slice().sort(sortPlayers);
+            const pts8 = tri.length >= 8 ? tri[7].points : -Infinity;
+            const tables = (myPlayerId !== null && opponentId !== null)
+                ? [{ p1_id: myPlayerId, p2_id: opponentId }, ...generatePairingsForTarget(myPlayerId, opponentId)]
+                : generatePairingsForTarget(null, null);
+            const parId = new Map(players.map(p => [p.id, p]));
+            for (const t of tables) for (const [x, y] of [[t.p1_id, t.p2_id], [t.p2_id, t.p1_id]]) {
+                if (parId.get(x).points + 3 < pts8) { map.set(x, 'perdu'); continue; } // ne peut plus atteindre le Top 8
+                const { baseRank, bestRank, impactful } = findImpactfulMatches(x, y, 'draw', true);
+                if (baseRank <= 8) { map.set(x, 'safe'); continue; }
+                if (bestRank > 8) { map.set(x, 'perdu'); continue; }
+                // Nombre minimal de résultats favorables pour combler l'écart
+                let manque = baseRank - 8, k = 0;
+                for (const it of impactful) { if (manque <= 0) break; manque -= it.gain; k++; }
+                map.set(x, k >= 3 ? 'perdu' : 'bulle');
+            }
+            cacheIntentions = { sig, map };
+            return map;
+        }
+
+        // Issues possibles d'une table (0 = p1 gagne, 1 = p2 gagne, 2 = nul/ID) selon ce que veulent les joueurs
+        function issuesPermises(intentions, id1, id2) {
+            const a = intentions.get(id1), b = intentions.get(id2);
+            if (a === 'safe' && b === 'safe') return [2];          // les deux passent avec un ID : ils le font
+            if (a === 'perdu' || b === 'perdu') return [0, 1];     // l'un doit gagner : il y aura un vainqueur
+            return [0, 1, 2];
+        }
+
+        function preparerRonde(meId, oppId, myOutcome, naif = false) {
+            const me = players.find(p => p.id === meId);
+            const opp = players.find(p => p.id === oppId);
+            if (!me || !opp) return null;
+
+            const pts = { win: [3, 0], draw: [1, 1], loss: [0, 3] }[myOutcome];
+            // L'OMW final n'est pas connu : pour le PIRE cas on compte mon OMW 10 % plus bas, pour le MEILLEUR
+            // cas 10 % plus haut. L'adversaire garde son OMW : après un ID il a mes points et peut me passer devant.
+            const meS = { ...me, points: me.points + pts[0], omw: me.omw * 0.9 };
+            const meOpt = { ...meS, omw: me.omw * 1.1 };
+            const oppS = { ...opp, points: opp.points + pts[1] };
+            const devant = (p) => sortPlayers(p, meS) < 0;      // pessimiste
+            const devantOpt = (p) => sortPlayers(p, meOpt) < 0; // optimiste
+
+            const pairings = generatePairingsForTarget(meId, oppId);
+            const apparies = new Set([meId, oppId]);
+            pairings.forEach(pr => { apparies.add(pr.p1_id); apparies.add(pr.p2_id); });
+
+            // Joueurs dont les points ne bougent plus : mon adversaire et les non-appariés
+            let fixesDevant = devant(oppS) ? 1 : 0, fixesDevantOpt = devantOpt(oppS) ? 1 : 0;
+            players.forEach(p => { if (!apparies.has(p.id)) { if (devant(p)) fixesDevant++; if (devantOpt(p)) fixesDevantOpt++; } });
+
+            // Pour chaque match : les 3 issues (0 = p1 gagne, 1 = p2 gagne, 2 = draw) et combien de joueurs passent devant moi
+            // (version pessimiste « issues » et optimiste « issuesOpt »).
+            // Seules les issues « permises » (voir intentionsJoueurs) sont envisagées pour le pire et le meilleur cas.
+            const intentions = naif ? null : intentionsJoueurs();
+            const parId = new Map(players.map(p => [p.id, p]));
+            const compter = (f, p1, p2) => [[3, 0], [0, 3], [1, 1]].map(([a, b]) =>
+                (f({ ...p1, points: p1.points + a }) ? 1 : 0) + (f({ ...p2, points: p2.points + b }) ? 1 : 0));
+            const matchs = pairings.map(pair => {
+                const p1 = parId.get(pair.p1_id);
+                const p2 = parId.get(pair.p2_id);
+                const issues = compter(devant, p1, p2), issuesOpt = compter(devantOpt, p1, p2);
+                const permises = naif ? [0, 1, 2] : issuesPermises(intentions, p1.id, p2.id);
+                let pire = permises[0]; // la première issue qui maximise (p1 gagne, puis p2 gagne, puis draw)
+                for (const k of permises) if (issues[k] > issues[pire]) pire = k;
+                const meilleure = permises.reduce((x, k) => issuesOpt[k] < issuesOpt[x] ? k : x, permises[0]);
+                return { pair, p1, p2, issues, issuesOpt, pire, meilleure, permises };
+            });
+
+            const rangPire = 1 + fixesDevant + matchs.reduce((s, m) => s + m.issues[m.pire], 0);
+            const rangMeilleur = 1 + fixesDevantOpt + matchs.reduce((s, m) => s + m.issuesOpt[m.meilleure], 0);
+            return { meS, oppS, matchs, pairings, rangPire, rangMeilleur };
         }
 
         function evalForPlayerWithOutcome(meId, oppId, myOutcome) {
-            const me = players.find(p => p.id === meId);
-            const opp = players.find(p => p.id === oppId);
-            if (!me || !opp) return { rankB: 999, simB: [], outcomesB: [], pairings: [] };
+            const r = preparerRonde(meId, oppId, myOutcome);
+            if (!r) return { rankB: 999, simB: [], outcomesB: [], pairings: [] };
 
-            let myPts = me.points;
-            let oppPts = opp.points;
-            if (myOutcome === 'win') { myPts += 3; oppPts += 0; }
-            else if (myOutcome === 'draw') { myPts += 1; oppPts += 1; }
-            else { myPts += 0; oppPts += 3; }
-
-            const pairings = generatePairingsForTarget(meId, oppId);
-
-            function baseSim() {
-                let sim = players.map(p => ({ ...p }));
-                let meS = sim.find(p => p.id === meId);
-                let oppS = sim.find(p => p.id === oppId);
-                meS.points = myPts;
-                oppS.points = oppPts;
-                meS.omw = meS.omw * 0.95;
-                oppS.omw = oppS.omw * 0.95;
-                return sim;
-            }
-
-            let simB = baseSim();
-            let outcomesB = [];
-            pairings.forEach(pair => {
-                let p1 = simB.find(p => p.id === pair.p1_id);
-                let p2 = simB.find(p => p.id === pair.p2_id);
-                if (!p1 || !p2) return;
-
-                let options = [
-                    { type: 'win', winner: p1, loser: p2, pointsWinner: 3, pointsLoser: 0 },
-                    { type: 'win', winner: p2, loser: p1, pointsWinner: 3, pointsLoser: 0 },
-                    { type: 'draw', p1: p1, p2: p2, pointsP1: 1, pointsP2: 1 }
-                ];
-                let worstOption = null; let worstRank = -1;
-
-                options.forEach(opt => {
-                    if (opt.type === 'win') { opt.winner.points += opt.pointsWinner; opt.loser.points += opt.pointsLoser; }
-                    else { opt.p1.points += opt.pointsP1; opt.p2.points += opt.pointsP2; }
-
-                    let tempSim = simB.map(p => ({ ...p }));
-                    tempSim.sort(sortPlayers);
-                    let rank = tempSim.findIndex(p => p.id === meId) + 1;
-
-                    if (opt.type === 'win') { opt.winner.points -= opt.pointsWinner; opt.loser.points -= opt.pointsLoser; }
-                    else { opt.p1.points -= opt.pointsP1; opt.p2.points -= opt.pointsP2; }
-
-                    if (rank > worstRank) { worstRank = rank; worstOption = opt; }
-                });
-
-                if (worstOption.type === 'win') {
-                    worstOption.winner.points += 3;
-                    outcomesB.push({ type: 'win', winner: worstOption.winner.nom, loser: worstOption.loser.nom });
-                } else {
-                    worstOption.p1.points += 1;
-                    worstOption.p2.points += 1;
-                    outcomesB.push({ type: 'draw', p1: worstOption.p1.nom, p2: worstOption.p2.nom });
-                }
+            // Classement final dans le pire des cas (pour l'affichage)
+            const finaux = new Map([[r.meS.id, r.meS], [r.oppS.id, r.oppS]]);
+            const outcomesB = r.matchs.map(m => {
+                const [a, b] = [[3, 0], [0, 3], [1, 1]][m.pire];
+                finaux.set(m.p1.id, { ...m.p1, points: m.p1.points + a });
+                finaux.set(m.p2.id, { ...m.p2, points: m.p2.points + b });
+                if (m.pire === 0) return { type: 'win', winner: m.p1.nom, loser: m.p2.nom };
+                if (m.pire === 1) return { type: 'win', winner: m.p2.nom, loser: m.p1.nom };
+                return { type: 'draw', p1: m.p1.nom, p2: m.p2.nom };
             });
-            simB.sort(sortPlayers);
-            const rankB = simB.findIndex(p => p.id === meId) + 1;
+            const simB = players.map(p => finaux.get(p.id) || { ...p }).sort(sortPlayers);
 
-            return { rankB, simB, outcomesB, pairings };
+            return { rankB: r.rangPire, simB, outcomesB, pairings: r.pairings };
         }
 
-        function findImpactfulMatches(meId, oppId, myOutcome) {
-            const me = players.find(p => p.id === meId);
-            const opp = players.find(p => p.id === oppId);
-            if (!me || !opp) return { baseRank: 999, impactful: [] };
+        // Meilleur rang atteignable, et duels dont le résultat me fait gagner des places par rapport au pire cas.
+        // Plusieurs duels peuvent être nécessaires : il faut en réunir assez pour gagner (pire rang − 8) places.
+        function findImpactfulMatches(meId, oppId, myOutcome, naif = false) {
+            const r = preparerRonde(meId, oppId, myOutcome, naif);
+            if (!r) return { baseRank: 999, bestRank: 999, impactful: [] };
+            const baseRank = r.rangPire;
+            const bestRank = r.rangMeilleur;
+            if (baseRank <= 8) return { baseRank, bestRank, impactful: [] };
 
-            let myPts = me.points;
-            let oppPts = opp.points;
-            if (myOutcome === 'win') { myPts += 3; oppPts += 0; }
-            else if (myOutcome === 'draw') { myPts += 1; oppPts += 1; }
-            else { myPts += 0; oppPts += 3; }
-
-            const pairings = generatePairingsForTarget(meId, oppId);
-
-            function computeSimWithOverrides(overrides) {
-                let sim = players.map(p => ({ ...p }));
-                let meS = sim.find(p => p.id === meId);
-                let oppS = sim.find(p => p.id === oppId);
-                meS.points = myPts;
-                oppS.points = oppPts;
-                meS.omw = meS.omw * 0.95;
-                oppS.omw = oppS.omw * 0.95;
-
-                pairings.forEach(pair => {
-                    let p1 = sim.find(p => p.id === pair.p1_id);
-                    let p2 = sim.find(p => p.id === pair.p2_id);
-                    if (!p1 || !p2) return;
-
-                    const key = `${pair.p1_id}-${pair.p2_id}`;
-                    let issue = overrides[key];
-
-                    if (issue === undefined) {
-                        let options = [
-                            { type: 'win', winner: p1, loser: p2, pointsWinner: 3, pointsLoser: 0 },
-                            { type: 'win', winner: p2, loser: p1, pointsWinner: 3, pointsLoser: 0 },
-                            { type: 'draw', p1: p1, p2: p2, pointsP1: 1, pointsP2: 1 }
-                        ];
-                        let worstOption = null; let worstRank = -1;
-                        options.forEach(opt => {
-                            if (opt.type === 'win') { opt.winner.points += opt.pointsWinner; opt.loser.points += opt.pointsLoser; }
-                            else { opt.p1.points += opt.pointsP1; opt.p2.points += opt.pointsP2; }
-
-                            let tempSim = sim.map(p => ({ ...p }));
-                            tempSim.sort(sortPlayers);
-                            let rank = tempSim.findIndex(p => p.id === meId) + 1;
-
-                            if (opt.type === 'win') { opt.winner.points -= opt.pointsWinner; opt.loser.points -= opt.pointsLoser; }
-                            else { opt.p1.points -= opt.pointsP1; opt.p2.points -= opt.pointsP2; }
-
-                            if (rank > worstRank) { worstRank = rank; worstOption = opt; }
-                        });
-                        if (worstOption.type === 'win') worstOption.winner.points += 3;
-                        else { worstOption.p1.points += 1; worstOption.p2.points += 1; }
-                    } else {
-                        if (issue === 0) p1.points += 3;
-                        else if (issue === 1) p2.points += 3;
-                        else { p1.points += 1; p2.points += 1; }
-                    }
-                });
-
-                sim.sort(sortPlayers);
-                return sim.findIndex(p => p.id === meId) + 1;
-            }
-
-            const baseRank = computeSimWithOverrides({});
-            if (baseRank <= 8) return { baseRank, impactful: [] };
-
+            // Solutions : à partir du pire cas, les résultats qui me font gagner des places (départages pessimistes)
             const impactful = [];
-            pairings.forEach(pair => {
-                let p1 = players.find(p => p.id === pair.p1_id);
-                let p2 = players.find(p => p.id === pair.p2_id);
-                if (!p1 || !p2) return;
-
-                let options = [
-                    { issue: 0, label: `${p1.nom} bat ${p2.nom}` },
-                    { issue: 1, label: `${p2.nom} bat ${p1.nom}` },
-                    { issue: 2, label: `Draw ${p1.nom} - ${p2.nom}` }
-                ];
-                let bestRank = baseRank;
-                let bestLabel = null;
-
-                options.forEach(opt => {
-                    let overrides = {};
-                    overrides[`${pair.p1_id}-${pair.p2_id}`] = opt.issue;
-                    let rank = computeSimWithOverrides(overrides);
-                    if (rank <= 8 && rank < bestRank) {
-                        bestRank = rank;
-                        bestLabel = opt.label;
-                    }
-                });
-
-                if (bestLabel) {
-                    impactful.push({ pair, label: bestLabel, bestRank });
-                }
+            r.matchs.forEach(m => {
+                const labels = [`${m.p1.nom} bat ${m.p2.nom}`, `${m.p2.nom} bat ${m.p1.nom}`, `Draw ${m.p1.nom} - ${m.p2.nom}`];
+                const min = Math.min(...m.permises.map(k => m.issues[k]));
+                const gain = m.issues[m.pire] - min;
+                if (gain === 0) return;
+                // Résultats qui donnent ce gain maximal (souvent deux : « X gagne » ou « draw »)
+                const bons = m.permises.filter(k => m.issues[k] === min).map(k => labels[k]);
+                impactful.push({ pair: m.pair, label: bons.join(' ou '), gain, bestRank: baseRank - gain });
             });
+            impactful.sort((x, y) => y.gain - x.gain);
+            return { baseRank, bestRank, impactful };
+        }
 
-            return { baseRank, impactful };
+        // --- PROBABILITÉ DE TOP 8 ---
+        // On rejoue la dernière ronde des milliers de fois. Chaque autre table fait ce que ses joueurs ont intérêt
+        // à faire : ID si les deux sont safe, un vainqueur si l'un doit gagner, sinon ID ou match au hasard.
+        // L'OMW de chacun bouge un peu (il n'est pas connu
+        // à l'avance). Réglages calibrés sur des tournois simulés (tests/top8.simulation.js).
+        const PROBA_ID_INCERTAIN = 0.5; // tables sans enjeu tranché (voir intentionsJoueurs) : chance qu'elles fassent ID
+        const SIGMA_OMW = 3.5;    // variation typique de l'OMW pendant la dernière ronde (points de %)
+
+        function hasardGraine(graine) { // tirages reproductibles : le même calcul donne le même résultat
+            let a = graine >>> 0;
+            return () => {
+                a = a + 0x6D2B79F5 | 0;
+                let t = Math.imul(a ^ a >>> 15, 1 | a);
+                t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            };
+        }
+
+        function probaTop8(meId, oppId, myOutcome, nTirages = 2000, reglages = {}) {
+            const pId = reglages.pId ?? PROBA_ID_INCERTAIN, sigma = reglages.sigma ?? SIGMA_OMW;
+            const r = preparerRonde(meId, oppId, myOutcome);
+            if (!r) return null;
+            const n = players.length;
+            const indice = new Map(players.map((p, i) => [p.id, i]));
+            const iMe = indice.get(meId), iOpp = indice.get(oppId);
+            const pts0 = players.map(p => p.points), omw = players.map(p => p.omw), gw = players.map(p => p.gw);
+            pts0[iMe] = r.meS.points; pts0[iOpp] = r.oppS.points; // OMW réels : l'incertitude remplace la marge
+            // Seuls comptent les joueurs qui peuvent finir à égalité ou devant moi sans y être déjà :
+            // ceux qui ont déjà plus de points restent devant, ceux à plus de 3 points derrière restent derrière.
+            const mesPts = pts0[iMe];
+            let dejaDevant = 0;
+            const enJeu = [];
+            for (let i = 0; i < n; i++) {
+                if (i === iMe) continue;
+                if (pts0[i] > mesPts) dejaDevant++;
+                else if (pts0[i] + 3 >= mesPts) enJeu.push(i);
+            }
+            const compte = new Set(enJeu);
+            const tables = r.matchs.map(m => [indice.get(m.p1.id), indice.get(m.p2.id), m.permises.length === 1 ? 1 : m.permises.length === 2 ? 0 : pId])
+                .filter(([a, b]) => compte.has(a) || compte.has(b)); // 3e valeur : chance d'ID à cette table
+
+            const rand = hasardGraine(20261221);
+            const gauss = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
+            const pts = new Float64Array(n);
+            const rangs = new Array(nTirages);
+            let top8 = 0;
+            for (let t = 0; t < nTirages; t++) {
+                pts.set(pts0);
+                for (const [a, b, chanceId] of tables) {
+                    const u = rand();
+                    if (u < chanceId) { pts[a] += 1; pts[b] += 1; }
+                    else if (u < chanceId + (1 - chanceId) / 2) pts[a] += 3;
+                    else pts[b] += 3;
+                }
+                const monOmw = omw[iMe] + sigma * gauss();
+                let rang = 1 + dejaDevant;
+                for (const i of enJeu) {
+                    if (pts[i] < mesPts) continue;
+                    if (pts[i] > mesPts) { rang++; continue; }
+                    const o = omw[i] + sigma * gauss(); // égalité de points : départage à l'OMW (incertain)
+                    if (o > monOmw || (o === monOmw && gw[i] > gw[iMe])) rang++;
+                }
+                rangs[t] = rang;
+                if (rang <= 8) top8++;
+            }
+            rangs.sort((x, y) => x - y);
+            const q = f => rangs[Math.min(nTirages - 1, Math.floor(f * nTirages))];
+            return { p: top8 / nTirages, median: q(0.5), bas: q(0.05), haut: q(0.95) };
+        }
+
+        // Statut affiché : d'abord ce qui est certain (pire / meilleur cas), sinon le % de Top 8 décide.
+        const SEUIL_SAFE = 0.95, SEUIL_OUT = 0.05;
+        function statutJoueur(baseRank, bestRank, p) {
+            if (baseRank <= 8) return { cls: 'safe', court: '✅ Safe · garanti', long: '✅ Top 8 garanti (même dans le pire cas)' };
+            if (bestRank > 8) return { cls: 'out', court: '❌ Out', long: '❌ Éliminé du Top 8 (même dans le meilleur cas)' };
+            if (p >= SEUIL_SAFE) return { cls: 'safe', court: '✅ Safe', long: '✅ Top 8 quasi certain' };
+            if (p < SEUIL_OUT) return { cls: 'out', court: '❌ Out', long: '❌ Top 8 très improbable' };
+            return { cls: 'bubble', court: '⚠️ Bulle', long: '⚠️ Dans la bulle (solutions possibles)' };
+        }
+
+        function formatPct(p) {
+            if (p >= 0.995 && p < 1) return '> 99 %';
+            if (p > 0 && p < 0.005) return '< 1 %';
+            return Math.round(p * 100) + ' %';
         }
 
         let currentOutcome = 'draw';
@@ -1057,12 +886,11 @@
             const oppAuto = (opponentId === null);
 
             const res = evalForPlayerWithOutcome(myPlayerId, opp.id, currentOutcome);
-            const { baseRank, impactful } = findImpactfulMatches(myPlayerId, opp.id, currentOutcome);
+            const { baseRank, bestRank, impactful } = findImpactfulMatches(myPlayerId, opp.id, currentOutcome);
+            const proba = probaTop8(myPlayerId, opp.id, currentOutcome);
 
-            let verdictClass, verdictText;
-            if (baseRank <= 8) { verdictClass = 'safe'; verdictText = '✅ Top 8 dans le pire cas'; }
-            else if (impactful.length > 0) { verdictClass = 'bubble'; verdictText = '⚠️ Dans la bulle (solutions possibles)'; }
-            else { verdictClass = 'out'; verdictText = '❌ Éliminé du Top 8'; }
+            const statut = statutJoueur(baseRank, bestRank, proba.p);
+            const verdictClass = statut.cls, verdictText = statut.long;
 
             function buildRankingHTML(ranking, title) {
                 let html = `<div class="scenario-box"><h4>${title}</h4><ul>`;
@@ -1087,12 +915,14 @@
             }
 
             function buildImpactfulHTML(impactful) {
-                if (impactful.length === 0) return '';
-                let html = `<div class="solutions-box"><h4>Solutions possibles (duels qui changent la donne)</h4><ul>`;
+                if (impactful.length === 0 || bestRank > 8) return '';
+                const manque = baseRank - 8;
+                let html = `<div class="solutions-box"><h4>Solutions possibles (duels qui changent la donne)</h4>`;
+                html += `<p>Dans le pire cas tu es ${baseRank}e : il te faut gagner <strong>${manque} place${manque > 1 ? 's' : ''}</strong> grâce aux résultats suivants.</p><ul>`;
                 impactful.forEach(item => {
-                    html += `<li>Si <strong>${item.label}</strong> → rang ${item.bestRank} (Top 8)</li>`;
+                    html += `<li>Si <strong>${item.label}</strong> → +${item.gain} place${item.gain > 1 ? 's' : ''}${item.bestRank <= 8 ? ' (suffit à lui seul)' : ''}</li>`;
                 });
-                html += `</ul><p class="info-note">Seuls les duels dont le résultat peut vous faire passer en Top 8 sont listés.</p></div>`;
+                html += `</ul><p class="info-note">Les gains s'additionnent : réunis assez de ces résultats pour atteindre le Top 8. Au mieux, tu finis ${bestRank}e.</p></div>`;
                 return html;
             }
 
@@ -1106,13 +936,15 @@
                     <button class="outcome-btn ${currentOutcome === 'loss' ? 'active' : ''}" onclick="setOutcome('loss')">Défaite</button>
                 </div>
                 <p style="text-align:center; font-size:0.9rem; color: var(--muted);">
-                    Adversaire : <strong>${opp.nom}</strong>${oppAuto ? ' <em>(déduit par rang adjacent)</em>' : ''}
+                    Adversaire : <strong>${opp.nom}</strong>${oppAuto ? ' <em>(supposé : appariement dans l\'ordre du classement)</em>' : ''}
                 </p>
                 <div class="verdict ${verdictClass}">${verdictText}</div>
                 <p style="text-align:center;">Avec une <strong>${outcomeLabels[currentOutcome]}</strong>, tu passes à <strong>${myPts} points</strong>.</p>
-                <p style="text-align:center; font-size:0.9rem; color: var(--muted);">
-                    Classement estimé dans le pire cas : <strong>${baseRank}</strong>ème
-                </p>
+                <div class="proba-box">
+                    <div class="proba-main">Top 8 dans <strong>${formatPct(proba.p)}</strong> des cas</div>
+                    <div>Rang final probable : <strong>${proba.median}e</strong> (entre ${proba.bas}e et ${proba.haut}e dans 90 % des cas)</div>
+                    <div style="color: var(--muted); font-size: 0.9rem;">Pire cas : ${baseRank}e · Meilleur cas : ${bestRank}e</div>
+                </div>
                 ${buildRankingHTML(res.simB, "1. Classement dans le pire des cas")}
                 <button class="btn btn-outline" id="togglePairingsBtn" onclick="togglePairings()">Afficher/Masquer les appariements</button>
                 ${buildOutcomesHTML(res.outcomesB, "2. Appariements et pires résultats")}
@@ -1147,28 +979,30 @@
                 if (players.length < 8) { resultDiv.innerHTML = '<p style="color:var(--danger); text-align:center;">Il faut au moins 8 joueurs.</p>'; return; }
 
                 let html = `<h3>Analyse des joueurs (peuvent-ils ID ?)</h3>`;
-                html += `<table class="status-table"><tr><th>Rang</th><th>Joueur</th><th>Pts</th><th>Statut (ID)</th><th>Rang final (pire cas)</th></tr>`;
+                html += `<table class="status-table"><tr><th>Rang</th><th>Joueur</th><th>Pts</th><th>Statut (ID)</th><th>% Top 8</th><th>Rang probable</th><th>Pire cas</th></tr>`;
 
                 const limit = showAllInAnalysis ? players.length : Math.min(players.length, 16);
+                // Moins de tirages quand il y a beaucoup de joueurs à analyser, pour rester rapide
+                const tirages = Math.max(200, Math.min(2000, Math.floor(3e7 / (players.length * limit))));
 
                 players.slice(0, limit).forEach(p => {
-                    const opp = findRealisticOpponent(p.id);
+                    const opp = adversairePour(p.id);
                     if (!opp) return;
 
-                    const res = evalForPlayerWithOutcome(p.id, opp.id, 'draw');
-                    const { baseRank, impactful } = findImpactfulMatches(p.id, opp.id, 'draw');
+                    const { baseRank, bestRank } = findImpactfulMatches(p.id, opp.id, 'draw');
+                    const proba = probaTop8(p.id, opp.id, 'draw', tirages);
 
-                    let status, statusClass;
-                    if (baseRank <= 8) { status = '✅ Safe'; statusClass = 'status-safe'; }
-                    else if (impactful.length > 0) { status = '⚠️ Bulle'; statusClass = 'status-bubble'; }
-                    else { status = '❌ Out'; statusClass = 'status-out'; }
+                    const st = statutJoueur(baseRank, bestRank, proba.p);
+                    const status = st.court, statusClass = { safe: 'status-safe', bubble: 'status-bubble', out: 'status-out' }[st.cls];
 
                     html += `<tr>
                         <td>#${p.rank || '?'}</td>
                         <td>${p.nom}</td>
                         <td>${p.points}</td>
                         <td class="${statusClass}">${status}</td>
-                        <td>${baseRank}</td>
+                        <td>${formatPct(proba.p)}</td>
+                        <td>${proba.median}e <span style="color: var(--muted); font-size: 0.85em;">(${proba.bas}–${proba.haut})</span></td>
+                        <td>${baseRank}e</td>
                     </tr>`;
                 });
 
@@ -1181,7 +1015,7 @@
                     html += `<button class="btn btn-outline" onclick="showAllInAnalysis = false; calculerTous();">Revenir à l'affichage des 16 premiers</button>`;
                 }
 
-                html += `<p class="info-note">Statut calculé pour un ID (draw). "Safe" = Top 8 dans le pire cas. "Bulle" = peut passer selon les résultats. "Out" = ne peut pas passer en ID.</p>`;
+                html += `<p class="info-note">Calculé pour un ID (draw). "Safe" = Top 8 dans au moins 95 % des cas ("garanti" = même dans le pire cas). "Bulle" = entre 5 et 95 %. "Out" = moins de 5 %. "% Top 8" = part des scénarios simulés où le joueur finit Top 8 ; entre parenthèses, la fourchette de rang dans 90 % des cas.</p>`;
                 resultDiv.innerHTML = html;
             } catch (e) {
                 console.error(e);
@@ -1191,8 +1025,6 @@
 
         try {
             renderPlayers();
-            renderAllMatchups();
-            renderMatrix();
             updateMissingBanner();
         } catch (e) {
             console.error('Erreur init :', e);

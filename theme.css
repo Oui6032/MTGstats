@@ -20,12 +20,20 @@ body.dark .theme-toggle { background: #1e1e1e; border-color: #333; color: #e0e0e
 body.dark .theme-toggle:hover { background: #252525; }
 body.dark .site-header { border-color: #333; }
 
+/* Encadré « 📖 Tuto » (hypergéométrique, Sphinx) */
+.guide-box { background: #fff; border: 1px solid #e1e4e8; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.5rem; }
+.guide-box summary { cursor: pointer; font-weight: bold; color: #0366d6; outline: none; }
+.guide-box summary:hover { text-decoration: underline; }
+.guide-content { margin-top: 0.75rem; font-size: 0.95rem; line-height: 1.5; color: #444; }
+.guide-content ul { padding-left: 1.5rem; }
+.guide-content li { margin-bottom: 0.4rem; }
+
 body.dark input[type="text"], body.dark input[type="number"], body.dark input:not([type]),
 body.dark textarea, body.dark select { background: #2a2a2a; color: #e0e0e0; border-color: #444; }
 
-body.dark #result, body.dark .guide-box, body.dark .back-btn, body.dark a.card,
+body.dark #result, body.dark .guide-box, body.dark a.card,
 body.dark .collapsible-section, body.dark .commander-choice { background: #1e1e1e; border-color: #333; color: #e0e0e0; }
-body.dark .back-btn:hover, body.dark .commander-choice label:hover { background: #252525; }
+body.dark .commander-choice label:hover { background: #252525; }
 body.dark a.card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
 
 body.dark th { background: #2c2c2c; color: #e0e0e0; }

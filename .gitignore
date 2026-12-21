@@ -1,2 +1,5 @@
 *.backup
 .vscode/
+
+# Données de test (vrais classements avec noms de joueurs, CSV générés) : restent en local
+testop8/
