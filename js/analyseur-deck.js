@@ -1,5 +1,36 @@
 // Analyseur — chargement du deck (Moxfield, texte), données Scryfall et reconnaissance des terrains.
 
+// Lien Moxfield → cartes du deck principal (le commandant n'est pas lu : l'identité vient de toutes les cartes).
+// Erreurs : lien invalide, deck privé (HTTP), délai dépassé (AbortError), réseau.
+async function chargerCartesMoxfield(lien) {
+    const match = lien.match(/decks\/([a-zA-Z0-9_-]+)/);
+    if (!match) throw new Error('Lien Moxfield invalide.');
+    const apiUrl = `https://moxfield-proxy.oui6032.workers.dev/?deckId=${match[1]}`;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    let data;
+    try {
+        const response = await fetch(apiUrl, { signal: controller.signal });
+        if (!response.ok) throw new Error(`Erreur HTTP ${response.status} (le deck est-il public ?)`);
+        data = await response.json();
+    } finally { clearTimeout(timeoutId); }
+    const mainboard = data.boards?.mainboard?.cards || {};
+    const cartesMoxfield = [];
+    for (const key in mainboard) {
+        const entry = mainboard[key];
+        const nom = entry.card?.name || key;
+        cartesMoxfield.push({ nom, nomComplet: nom, nomFront: nom.includes('//') ? nom.split('//')[0].trim() : nom, qty: entry.quantity || 1 });
+    }
+    const typeMap = await fetchTypesFromScryfall(cartesMoxfield);
+    return { ...construireCartes(cartesMoxfield, typeMap), data };
+}
+
+function messageErreurMoxfield(error) {
+    if (error.name === 'AbortError') return `Délai dépassé (8s). La requête vers Moxfield n'a pas abouti.`;
+    if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) return `Impossible de joindre l'API Moxfield.`;
+    return error.message;
+}
+
 async function analyserDeck() {
     const input = document.getElementById('deckUrl').value.trim();
     const resultDiv = document.getElementById('result');
@@ -7,91 +38,16 @@ async function analyserDeck() {
     resultDiv.textContent = 'Chargement...';
     resultDiv.classList.remove('error');
     saveSettings();
-
-    const match = input.match(/decks\/([a-zA-Z0-9_-]+)/);
-    if (!match) {
-        resultDiv.textContent = 'Erreur : Lien Moxfield invalide.';
-        resultDiv.classList.add('error');
-        return;
-    }
-    const deckId = match[1];
     dernierDeck = { url: input };
-    const apiUrl = `https://moxfield-proxy.oui6032.workers.dev/?deckId=${deckId}`;
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
-
     try {
-        const response = await fetch(apiUrl, { signal: controller.signal });
-        clearTimeout(timeoutId);
-        if (!response.ok) throw new Error(`Erreur HTTP ${response.status} (le deck est-il public ?)`);
-        const data = await response.json();
-        const mainboard = data.boards?.mainboard?.cards || {};
-        const cartesMoxfield = [];
-        for (const key in mainboard) {
-            const entry = mainboard[key];
-            const qty = entry.quantity || 1;
-            const nom = entry.card?.name || key;
-            const nomFront = nom.includes('//') ? nom.split('//')[0].trim() : nom;
-            cartesMoxfield.push({ nom, qty, nomFront });
-        }
-
-        resultDiv.textContent = 'Récupération des données via Scryfall...';
-        const typeMap = await fetchTypesFromScryfall(cartesMoxfield.map(c => ({ nom: c.nom, nomComplet: c.nom, nomFront: c.nomFront })));
-
-        const typesRecherches = ['Battle', 'Planeswalker', 'Creature', 'Sorcery', 'Instant', 'Artifact', 'Enchantment', 'Land'];
-        const compteurs = {};
-        typesRecherches.forEach(t => compteurs[t] = 0);
-        let totalCartes = 0;
-        const cartes = [];
-
-        for (const c of cartesMoxfield) {
-            const info = typeMap[c.nom] || typeMap[c.nomFront] || null;
-            const typeLine = info ? info.typeLine : '';
-            totalCartes += c.qty;
-
-            let isMDFC = false;
-            let backCard = null;
-            if (info && info.card && info.card.card_faces && info.card.card_faces.length > 1) {
-                const backType = (info.card.card_faces[1].type_line || '').toLowerCase();
-                if (/\bland\b/.test(backType)) {
-                    isMDFC = true;
-                    backCard = info.card.card_faces[1];
-                }
-            }
-
-            const nomNorm = normaliserNom(c.nom);
-            const isCycleur = estCycleurLotr(nomNorm);
-            const isTithe = nomNorm === 'tithe';
-            const isLandGrant = nomNorm === 'land grant';
-
-            typesRecherches.forEach(type => {
-                if (new RegExp(`\\b${type}\\b`, 'i').test(typeLine)) compteurs[type] += c.qty;
-            });
-
-            cartes.push({
-                nom: c.nom, qty: c.qty,
-                card: info ? info.card : null,
-                typeLine: typeLine,
-                isMDFC, backCard,
-                isCycleur: isCycleur || isTithe,
-                isTithe, isLandGrant,
-            });
-        }
-
+        const { cartes, compteurs, totalCartes, typesRecherches, data } = await chargerCartesMoxfield(input);
         deckStats = { compteurs, totalCartes, typesRecherches, data };
         compteursModifies = { ...compteurs };
         afficherResultats('play');
         await preparerAnalyseCouleurs(cartes, 'scryfall', null);
     } catch (error) {
-        clearTimeout(timeoutId);
         console.error('Erreur détaillée :', error);
-        if (error.name === 'AbortError') {
-            resultDiv.textContent = `Erreur : Délai dépassé (8s). La requête vers Moxfield n'a pas abouti.`;
-        } else if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
-            resultDiv.textContent = `Erreur : Impossible de joindre l'API Moxfield.`;
-        } else {
-            resultDiv.textContent = `Erreur : ${error.message}`;
-        }
+        resultDiv.textContent = `Erreur : ${messageErreurMoxfield(error)}`;
         resultDiv.classList.add('error');
     }
 }
@@ -228,23 +184,15 @@ async function validerChoixCommander(candidats, cartesMain, cartesSideboard) {
     document.getElementById('deckTxt').value = '';
 }
 
-async function finaliserAnalyseTxt(cartesMain, commander) {
-    const resultDiv = document.getElementById('result');
-    resultDiv.textContent = 'Récupération des types via Scryfall...';
-    resultDiv.classList.remove('error');
-    const toutesCartes = cartesMain.slice();
-    if (commander) toutesCartes.push(commander);
-    let typeMap;
-    try { typeMap = await fetchTypesFromScryfall(toutesCartes); }
-    catch (e) { resultDiv.textContent = `Erreur Scryfall : ${e.message}`; resultDiv.classList.add('error'); return; }
-
+// Cartes d'une liste texte + données Scryfall → cartes typées et compteurs par type
+function construireCartes(cartesMain, typeMap) {
     const typesRecherches = ['Battle', 'Planeswalker', 'Creature', 'Sorcery', 'Instant', 'Artifact', 'Enchantment', 'Land'];
     const compteurs = {};
     typesRecherches.forEach(t => compteurs[t] = 0);
     let totalCartes = 0;
     const nonTrouvees = [];
     const cartes = [];
-
+    
     for (const c of cartesMain) {
         totalCartes += c.qty;
         const info = typeMap[c.nomComplet] || typeMap[c.nom] || null;
@@ -263,6 +211,20 @@ async function finaliserAnalyseTxt(cartesMain, commander) {
         typesRecherches.forEach(type => { if (new RegExp(`\\b${type}\\b`, 'i').test(typeLine)) compteurs[type] += c.qty; });
         cartes.push({ nom: c.nom, qty: c.qty, card: info ? info.card : null, typeLine, isMDFC, backCard, isCycleur: isCycleur || isTithe, isTithe, isLandGrant });
     }
+    return { cartes, compteurs, totalCartes, typesRecherches, nonTrouvees };
+}
+
+async function finaliserAnalyseTxt(cartesMain, commander) {
+    const resultDiv = document.getElementById('result');
+    resultDiv.textContent = 'Récupération des types via Scryfall...';
+    resultDiv.classList.remove('error');
+    const toutesCartes = cartesMain.slice();
+    if (commander) toutesCartes.push(commander);
+    let typeMap;
+    try { typeMap = await fetchTypesFromScryfall(toutesCartes); }
+    catch (e) { resultDiv.textContent = `Erreur Scryfall : ${e.message}`; resultDiv.classList.add('error'); return; }
+
+    const { cartes, compteurs, totalCartes, typesRecherches, nonTrouvees } = construireCartes(cartesMain, typeMap);
 
     let commanderTypeLine = '';
     let commanderCard = null;

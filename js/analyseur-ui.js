@@ -116,8 +116,8 @@ function invaliderCaches() {
     cacheDistBrute = new Map();
 }
 
-async function preparerAnalyseCouleurs(cartes, source, commander) {
-    invaliderCaches();
+// Profils des terrains et coûts des sorts d'une liste de cartes (sans toucher à la page)
+function construireProfils(cartes, commander) {
     const deckColors = getDeckColorIdentity(cartes, commander);
     const terrains = [];
     const cartesSort = [];
@@ -164,7 +164,7 @@ async function preparerAnalyseCouleurs(cartes, source, commander) {
         p._orig.colors = cols.slice();
     });
 
-    landProfiles = {
+    const lp = {
         terrains: profils,
         deckColors: deckColors,
         mdfcCount: profils.filter(p => p.isMDFC && !p.isCycleur && !p.isLandGrant && !p.isTithe).reduce((s, p) => s + p.qty, 0),
@@ -174,11 +174,20 @@ async function preparerAnalyseCouleurs(cartes, source, commander) {
         totalLand: profils.reduce((s, p) => s + p.qty, 0),
     };
 
-    mulliganVersion++;
-
-    colorDeck = cartesSort
+    const cd = cartesSort
         .filter(c => c.card && c.card.mana_cost)
         .map(c => ({ nom: c.nom, qty: c.qty, manaCost: c.card.mana_cost }));
+    return { landProfiles: lp, colorDeck: cd };
+}
+
+// Dernière liste analysée (envoyée à la page Comparer)
+let cartesAnalysees = null, commanderAnalyse = null;
+
+async function preparerAnalyseCouleurs(cartes, source, commander) {
+    invaliderCaches();
+    cartesAnalysees = cartes; commanderAnalyse = commander;
+    ({ landProfiles, colorDeck } = construireProfils(cartes, commander));
+    mulliganVersion++;
 
     renderColorAnalysis();
     if (deckStats) {
@@ -432,6 +441,19 @@ function modifierProfil(i, field, value) {
     saveSettings();
 }
 
+// Bouton « Comparer ↗ » : ouvre comparer.html avec la liste analysée en A et en B (passée dans l'adresse, compressée)
+async function ouvrirComparateur() {
+    let url = 'comparer.html';
+    if (cartesAnalysees) {
+        const lignes = [];
+        if (commanderAnalyse) lignes.push('Commander', `1 ${commanderAnalyse.nomComplet || commanderAnalyse.nom}`, '', 'Deck');
+        cartesAnalysees.forEach(c => lignes.push(`${c.qty} ${c.nom}`));
+        const reglages = { min: document.getElementById('mulliganMin')?.value, max: document.getElementById('mulliganMax')?.value, role: currentRole, proba: probaMode, calcul: calculMode };
+        url += '#l=' + await compresser(JSON.stringify({ txt: lignes.join('\n'), ...reglages }));
+    }
+    window.open(url, '_blank');
+}
+
 function recompterTerrains() {
     const somme = f => landProfiles.terrains.filter(f).reduce((s, p) => s + p.qty, 0);
     landProfiles.totalLand = somme(() => true);
@@ -499,7 +521,10 @@ let timerCalcul = null;
 
 function planifierCalculs() {
     if (timerCalcul) clearTimeout(timerCalcul);
-    timerCalcul = setTimeout(() => { timerCalcul = null; lancerCalculs(); }, 30);
+    timerCalcul = setTimeout(() => {
+        timerCalcul = null;
+        lancerCalculs();
+    }, 30);
 }
 // Version de la stratégie de mulligan utilisée par le dernier calcul des couleurs :
 // si elle a changé entre-temps, on recalcule en arrivant sur un onglet de couleurs.
@@ -784,66 +809,7 @@ function afficherResultats(role) {
     const maxInput = document.getElementById('mulliganMax');
     const minGarde = minInput ? parseInt(minInput.value) : 2;
     const maxGarde = maxInput ? parseInt(maxInput.value) : 5;
-    const seuilTerrains = 3;
-
-    function terrainsGardes(x, remises, keep) {
-        let g;
-        if (x > seuilTerrains) {
-            const terrainsARemettre = Math.min(remises, x - seuilTerrains);
-            g = x - terrainsARemettre;
-        } else g = x;
-        return Math.min(g, keep);
-    }
-
-    const mulliganProbs = [];
-    const distConds = [];
-    let probaToutRejete = 1;
-
-    for (let m = 1; m <= 4; m++) {
-        const keep = 8 - m;
-        const remises = m - 1;
-        const distBrute = {};
-        for (let x = 0; x <= 7; x++) {
-            const probaX = combinaison(K, x) * combinaison(N - K, 7 - x) / combinaison(N, 7);
-            if (probaX === 0) continue;
-            const g = terrainsGardes(x, remises, keep);
-            distBrute[g] = (distBrute[g] || 0) + probaX;
-        }
-
-        let probaValide, distCond;
-        if (m < 4) {
-            probaValide = 0;
-            const distValide = {};
-            for (const gStr in distBrute) {
-                const g = parseInt(gStr);
-                if (g >= minGarde && g <= maxGarde) {
-                    probaValide += distBrute[gStr];
-                    distValide[gStr] = distBrute[gStr];
-                }
-            }
-            distCond = {};
-            if (probaValide > 0) for (const gStr in distValide) distCond[gStr] = distValide[gStr] / probaValide;
-        } else {
-            let somme = 0;
-            for (const gStr in distBrute) somme += distBrute[gStr];
-            distCond = {};
-            for (const gStr in distBrute) distCond[gStr] = distBrute[gStr] / somme;
-            probaValide = 0;
-            for (const gStr in distBrute) {
-                const g = parseInt(gStr);
-                if (g >= minGarde && g <= maxGarde) probaValide += distBrute[gStr];
-            }
-        }
-
-        let probaGarder;
-        if (m < 4) {
-            probaGarder = probaToutRejete * probaValide;
-            probaToutRejete *= (1 - probaValide);
-        } else probaGarder = probaToutRejete;
-
-        mulliganProbs.push({ m, keep, probaGarder, probaValide });
-        distConds.push(distCond);
-    }
+    const { mulliganProbs, distConds } = calculerMulligan(K, N, minGarde, maxGarde);
 
     const distFinale = {};
     for (let m = 1; m <= 4; m++) {
@@ -926,7 +892,7 @@ function afficherResultats(role) {
     tableauMainGardee.forEach(({ k, proba }) => { html += `<tr><td>${k}</td><td>${(proba * 100).toFixed(1)} %</td></tr>`; });
     html += `</table>`;
 
-    html += `<div class="strategy">Stratégie de défausse : si la main contient plus de ${seuilTerrains} terrains, on remet des terrains en dessous (sans descendre sous ${seuilTerrains}) ; sinon on remet des non-terrains.</div>`;
+    html += `<div class="strategy">Stratégie de défausse : si la main contient plus de 3 terrains, on remet des terrains en dessous (sans descendre sous 3) ; sinon on remet des non-terrains.</div>`;
 
     html += `<div class="table-title">Probabilités de mulligan (on garde forcément la 4e main) :</div><table><tr><th>Main</th><th>Cartes gardées</th><th>P(garder cette main)</th></tr>`;
     mulliganProbs.forEach(({ m, keep, probaGarder }) => { html += `<tr><td>${m}</td><td>${keep}</td><td>${(probaGarder * 100).toFixed(1)} %</td></tr>`; });
@@ -961,6 +927,7 @@ function modifierCompteur(type, valeur) {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+    if (!document.getElementById('deckUrl')) return; // page comparer.html : pas d'analyse principale
     // Un lien de partage (#d=…) passe avant la sauvegarde locale
     if (location.hash.startsWith('#d=')) ouvrirLienPartage();
     else loadSettings();

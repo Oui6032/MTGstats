@@ -34,6 +34,7 @@
                 </li>
                 <li>Les onglets <em>Lancer un sort</em> et <em>Tableau des coûts</em> partagent les <strong>profils des terrains</strong> (détectés automatiquement, corrigeables à la main) et trois bascules : <em>Play / Draw</em>, <em>Avec / Sans mulligan</em> et <em>Simple / Profond</em> (expliquées ci-dessous).</li>
                 <li>Dans <strong>Profils des terrains</strong>, la colonne <em>Interprété comme</em> dit ce que le calcul fait de chaque terrain. Les terrains au texte inhabituel sont signalés ⚠️ : corrige-les si besoin (décocher <em>Spécial</em> en fait un terrain simple).</li>
+                <li><strong>Comparer ↗</strong> (à droite des onglets) : ouvre la page <a href="comparer.html">Comparer deux decks</a> avec cette liste en A et en B ; modifie l'une des deux et vois l'écart.</li>
                 <li><strong>🔗 Copier le lien de partage</strong> (à droite des onglets) : le deck et tous les réglages sont rangés dans le lien. La personne qui l'ouvre retrouve la même analyse, sans rien envoyer à un serveur.</li>
                 <li>Tes réglages et ta dernière decklist sont gardés dans ton navigateur ; <em>Réinitialiser la sauvegarde</em> les efface. Plus de détails sur la méthode et les données : <a href="apropos.html">À propos et méthode</a>.</li>
             </ol>
@@ -57,6 +58,7 @@
         <button type="button" data-onglet="terrains" onclick="changerOnglet('terrains')">Terrains &amp; mulligans</button>
         <button type="button" data-onglet="sort" onclick="changerOnglet('sort')">Lancer un sort</button>
         <button type="button" data-onglet="couts" onclick="changerOnglet('couts')">Tableau des coûts</button>
+        <button type="button" class="tab-link" onclick="ouvrirComparateur()" title="Ouvre la page Comparer dans un nouvel onglet, avec cette liste en A et en B">Comparer ↗</button>
         <button type="button" class="share-btn" id="shareBtn" hidden onclick="copierLienPartage()" title="Le deck et tous les réglages sont rangés dans le lien : rien n'est envoyé à un serveur">🔗 Copier le lien de partage</button>
     </nav>
     <div id="result">En attente de la decklist et du lancement de l'analyse...</div>

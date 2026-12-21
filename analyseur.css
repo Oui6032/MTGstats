@@ -129,3 +129,67 @@ body.dark .ms-s { color: #a9cce3 !important; }
 @keyframes tourner { to { transform: rotate(360deg); } }
 .chart-tooltip { position: absolute; background: var(--table-head); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; font-size: 0.8rem; pointer-events: none; white-space: nowrap; z-index: 10; }
 .tabs .share-btn { margin-left: auto; align-self: center; margin-bottom: 0.3rem; padding: 0.35rem 0.8rem; font-size: 0.85rem; color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+
+/* Onglet Comparer */
+.cmp-help { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.6rem; }
+.cmp-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.6rem; }
+.cmp-lists label { display: flex; flex-direction: column; font-weight: bold; font-size: 0.9rem; gap: 0.3rem; }
+.cmp-lists textarea { height: 220px; font-family: monospace; font-size: 0.8rem; padding: 0.4rem; border: 1px solid var(--border); border-radius: 6px; background: var(--input-bg); color: var(--text); resize: vertical; }
+@media (max-width: 600px) { .cmp-lists { grid-template-columns: 1fr; } .cmp-lists textarea { height: 140px; } }
+.btn-outline-cmp { background: transparent; color: var(--text); border: 1px solid var(--border); margin-left: 0.4rem; }
+.btn-outline-cmp:hover { background: var(--table-head); }
+.cmp-diff { margin: 1rem 0 0.6rem; font-size: 0.9rem; }
+.cmp-diff summary { cursor: pointer; font-weight: bold; }
+.cmp-diff ul { margin: 0.4rem 0 0; padding-left: 1.4rem; font-family: monospace; line-height: 1.6; }
+.cmp-editor { margin: 0.6rem 0; }
+.cmp-editor > summary { cursor: pointer; font-weight: bold; font-size: 0.95rem; padding: 0.3rem 0; }
+.cmp-editor[open] > summary { margin-bottom: 0.4rem; }
+.cmp-mull { font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+.cmp-mull input { width: 3.2rem; padding: 0.25rem; border: 1px solid var(--border); border-radius: 4px; background: var(--input-bg); color: var(--text); }
+.cmp-summary { margin-bottom: 1rem; font-size: 0.9rem; }
+.cmp-summary td, .cmp-summary th { padding: 3px 10px; }
+.cmp-table td { line-height: 1.15; }
+.cmp-table td small { display: block; font-size: 0.75em; color: var(--muted); white-space: nowrap; }
+.cmp-plus { color: #2ea44f; font-weight: bold; }
+.cmp-moins { color: #d73a49; font-weight: bold; }
+.cmp-eq { color: var(--muted); }
+.cmp-na { color: var(--muted); }
+.table-scroll { overflow-x: auto; }
+.cmp-search { position: relative; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.cmp-search input[type="text"] { flex: 1; min-width: 12rem; padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--input-bg); color: var(--text); }
+.cmp-suggest { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; display: flex; flex-direction: column; background: var(--card-bg); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+.cmp-suggest:empty { display: none; }
+.cmp-suggest button { background: none; color: var(--text); text-align: left; border-radius: 0; padding: 0.45rem 0.7rem; font-size: 0.9rem; border-bottom: 1px solid var(--border); }
+.cmp-suggest button:hover { background: var(--table-head); }
+.cmp-none { padding: 0.45rem 0.7rem; color: var(--muted); font-size: 0.9rem; }
+.cmp-tools { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 0.4rem; font-size: 0.85rem; margin-bottom: 0.4rem; }
+.cmp-tools .btn-outline-cmp { padding: 0.3rem 0.6rem; font-size: 0.8rem; margin-left: 0.3rem; }
+.cmp-head, .cmp-cards tr { display: grid; grid-template-columns: 1fr 6.2rem 6.2rem; align-items: center; }
+.cmp-head { font-size: 0.8rem; font-weight: bold; color: var(--muted); padding: 0 0.5rem; }
+.cmp-head span:not(:first-child) { text-align: center; }
+.cmp-list { max-height: 420px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem 0.5rem; }
+.cmp-list summary { cursor: pointer; font-weight: bold; font-size: 0.9rem; padding: 0.35rem 0; }
+.cmp-sum { font-weight: normal; color: var(--muted); font-size: 0.85em; margin-left: 0.4rem; }
+.cmp-cards { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.cmp-cards td { border: none; border-top: 1px solid var(--border); padding: 2px 0; }
+.cmp-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-qcell { display: flex; align-items: center; justify-content: center; gap: 0.25rem; }
+.cmp-qte { min-width: 1.4rem; text-align: center; font-weight: bold; }
+button.cmp-q { width: 1.7rem; height: 1.7rem; padding: 0; font-size: 1rem; line-height: 1; border-radius: 50%; background: var(--table-head); color: var(--text); border: 1px solid var(--border); }
+button.cmp-q:hover { background: var(--accent-bg); }
+.cmp-row-plus td { background: rgba(46, 164, 79, 0.12); }
+.cmp-row-moins td { background: rgba(215, 58, 73, 0.12); }
+.cmp-raw { margin-top: 0.6rem; font-size: 0.9rem; }
+.cmp-raw summary { cursor: pointer; color: var(--muted); }
+.cmp-links { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.5rem; margin-bottom: 0.6rem; }
+.cmp-links input { padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--input-bg); color: var(--text); min-width: 0; }
+.cmp-links button { padding: 0.5rem 0.9rem; font-size: 0.9rem; }
+@media (max-width: 600px) { .cmp-links { grid-template-columns: 1fr; } }
+.tabs .tab-link { color: var(--link); }
+.cmp-legende { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; margin: 1rem 0 0.4rem; font-size: 0.9rem; }
+.cmp-badge { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 4px; font-weight: bold; font-size: 0.85rem; color: #fff; }
+.cmp-badge-plus { background: #2ea44f; }
+.cmp-badge-moins { background: #d73a49; margin-left: 0.8rem; }
+.cmp-reglages { padding: 0.5rem 0.6rem; border: 1px dashed var(--border); border-radius: 6px; }
+.cmp-table td.cmp-cell-plus { background: rgba(46, 164, 79, 0.18); }
+.cmp-table td.cmp-cell-moins { background: rgba(215, 58, 73, 0.18); }

@@ -925,6 +925,73 @@ function payableAvecMulti(tirage, needed, profileList, multi, turn, payeReste) {
     return rec(0, 0, 0, false, 0);
 }
 
+// London Mulligan : on garde une main si son nombre de terrains (après remise des cartes en trop,
+// en remettant d'abord des terrains au-delà de 3) est entre minGarde et maxGarde ; la 4e main est gardée.
+// Renvoie la probabilité de garder chaque main et la distribution des terrains gardés.
+function calculerMulligan(K, N, minGarde, maxGarde) {
+    const seuilTerrains = 3;
+    
+    function terrainsGardes(x, remises, keep) {
+        let g;
+        if (x > seuilTerrains) {
+            const terrainsARemettre = Math.min(remises, x - seuilTerrains);
+            g = x - terrainsARemettre;
+        } else g = x;
+        return Math.min(g, keep);
+    }
+    
+    const mulliganProbs = [];
+    const distConds = [];
+    let probaToutRejete = 1;
+    
+    for (let m = 1; m <= 4; m++) {
+        const keep = 8 - m;
+        const remises = m - 1;
+        const distBrute = {};
+        for (let x = 0; x <= 7; x++) {
+            const probaX = combinaison(K, x) * combinaison(N - K, 7 - x) / combinaison(N, 7);
+            if (probaX === 0) continue;
+            const g = terrainsGardes(x, remises, keep);
+            distBrute[g] = (distBrute[g] || 0) + probaX;
+        }
+    
+        let probaValide, distCond;
+        if (m < 4) {
+            probaValide = 0;
+            const distValide = {};
+            for (const gStr in distBrute) {
+                const g = parseInt(gStr);
+                if (g >= minGarde && g <= maxGarde) {
+                    probaValide += distBrute[gStr];
+                    distValide[gStr] = distBrute[gStr];
+                }
+            }
+            distCond = {};
+            if (probaValide > 0) for (const gStr in distValide) distCond[gStr] = distValide[gStr] / probaValide;
+        } else {
+            let somme = 0;
+            for (const gStr in distBrute) somme += distBrute[gStr];
+            distCond = {};
+            for (const gStr in distBrute) distCond[gStr] = distBrute[gStr] / somme;
+            probaValide = 0;
+            for (const gStr in distBrute) {
+                const g = parseInt(gStr);
+                if (g >= minGarde && g <= maxGarde) probaValide += distBrute[gStr];
+            }
+        }
+    
+        let probaGarder;
+        if (m < 4) {
+            probaGarder = probaToutRejete * probaValide;
+            probaToutRejete *= (1 - probaValide);
+        } else probaGarder = probaToutRejete;
+    
+        mulliganProbs.push({ m, keep, probaGarder, probaValide });
+        distConds.push(distCond);
+    }
+    return { mulliganProbs, distConds };
+}
+
 function combinaison(n, k) {
     if (k < 0 || k > n) return 0;
     if (k === 0 || k === n) return 1;

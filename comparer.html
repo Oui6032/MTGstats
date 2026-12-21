@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparer deux decks — MTGStats</title>
+    <link href="https://cdn.jsdelivr.net/npm/mana-font@latest/css/mana.min.css" rel="stylesheet" type="text/css" />
+    <link rel="stylesheet" href="analyseur.css">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="stylesheet" href="theme.css">
+</head>
+<body class="dark">
+    <script src="theme.js"></script>
+    <header class="site-header">
+        <a class="site-brand" href="index.html" title="Retour à l'accueil"><img src="logo-detoure.png" alt="">MTGStats</a>
+        <span class="site-sep">›</span>
+        <h1>Comparer deux decks</h1>
+    </header>
+
+    <details class="collapsible-section">
+        <summary>📖 Tuto : comment ça marche ?</summary>
+        <div class="tuto-content">
+            <p>Compare la <strong>base de mana</strong> de deux decks, ou de deux versions du même deck : nombre de terrains, mulligans, et chances de pouvoir payer chaque coût, tour par tour.</p>
+            <ol>
+                <li><strong>Charge A et B</strong> : un lien Moxfield pour chacun, ou colle les deux listes en texte. Pour tester une modification, mets le même lien des deux côtés, ou utilise le bouton <em>Comparer ↗</em> de l'analyseur.</li>
+                <li><strong>Modifie</strong> l'une ou l'autre liste dans <em>Cartes</em> : boutons − / + sur chaque carte, recherche Scryfall pour en ajouter une. <em>Remettre B comme A</em> annule tes modifications de B ; <em>Remettre A comme B</em> fait de B la nouvelle référence, pour enchaîner un autre essai.</li>
+                <li><strong>Lis l'écart</strong> : pour chaque coût et chaque tour, l'écart B − A en points de % (<strong>vert = B fait mieux que A</strong>, <strong>rouge = B fait moins bien</strong>), et les deux valeurs en petit. Les réglages se trouvent entre le résumé et le tableau : tu peux les changer en gardant les résultats sous les yeux.</li>
+            </ol>
+            <p>Réglages : Play / Draw, <em>Avec mulligan</em> (stratégie : nombre de terrains pour garder une main) ou <em>Sans mulligan</em>, et <em>Simple</em> (rapide, écart au milieu des fourchettes) ou <em>Profond</em> (écart exact, plus lent). Les calculs sont ceux de l'<a href="analyseur.html">analyseur</a> ; les profils de terrains sont ceux détectés automatiquement (pas de correction à la main ici). Méthode : <a href="apropos.html#analyseur">À propos et méthode</a>.</p>
+        </div>
+    </details>
+
+    <div id="comparePanel" class="color-panel"></div>
+
+    <script src="js/analyseur-calculs.js"></script>
+    <script src="js/analyseur-deck.js"></script>
+    <script src="js/analyseur-ui.js"></script>
+    <script src="js/analyseur-partage.js"></script>
+    <script src="js/analyseur-comparer.js"></script>
+    <script>remplirPanneauComparaison(); lireListeDeLAdresse();</script>
+</body>
+</html>
