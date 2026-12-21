@@ -71,6 +71,11 @@ body.dark .cost-symbol:hover { background: #4a2a2a; }
 .land-profile-table .land-desc { font-size: 0.8rem; color: var(--muted); max-width: 22rem; }
 .land-warning { margin: 0.4rem 0 0.6rem; padding: 0.4rem 0.6rem; border-left: 3px solid #d29922; background: rgba(210, 153, 34, 0.12); border-radius: 4px; font-size: 0.85rem; }
 .land-warn-icon { font-size: 0.8rem; white-space: nowrap; }
+.card-list-table .cost-input { width: 7.5rem; padding: 0.2rem; font-size: 0.8rem; font-family: monospace; }
+.card-list-table td, .card-list-table th { text-align: center; }
+.card-list-table td:first-child { text-align: left; }
+.card-list-table tr.row-modif td { background: rgba(210, 153, 34, 0.12); }
+.card-modif { color: #d29922; cursor: help; }
 .land-help { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.5rem; }
 .mdfc-toggle { margin: 0.75rem 0; font-size: 0.9rem; padding: 0.5rem; background: var(--accent-bg); border: 1px solid var(--border); border-radius: 6px; }
 .mdfc-toggle label { margin-right: 1rem; cursor: pointer; font-family: system-ui, sans-serif; }

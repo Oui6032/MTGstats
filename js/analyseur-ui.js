@@ -100,7 +100,6 @@ function formaterCout(cost) {
 }
 
 let deckStats = null;
-let compteursModifies = null;
 let landProfiles = null;
 let colorDeck = null;
 let currentCost = [];
@@ -134,7 +133,7 @@ function construireProfils(cartes, commander) {
         const isLand = /\bland\b/.test(typeLine);
         if (isLand) terrains.push({ ...c, isMDFC: false });
         else if (c.isCycleur || c.isTithe || c.isLandGrant) terrains.push({ ...c, isMDFC: true, isCycleur: c.isCycleur || c.isTithe, isLandGrant: c.isLandGrant });
-        else if (c.isMDFC) terrains.push({ ...c, isMDFC: true });
+        else if (c.isMDFC && mdfcMode === 'back') terrains.push({ ...c, isMDFC: true });
         else cartesSort.push(c);
     }
 
@@ -182,17 +181,149 @@ function construireProfils(cartes, commander) {
     };
 
     const cd = cartesSort
-        .filter(c => c.card && c.card.mana_cost)
-        .map(c => ({ nom: c.nom, qty: c.qty, manaCost: c.card.mana_cost }));
+        .map(c => ({ nom: c.nom, qty: c.qty, manaCost: c.coutForce != null ? c.coutForce : c.card && (c.card.mana_cost || c.card.card_faces?.[0]?.mana_cost) }))
+        .filter(c => c.manaCost);
     return { landProfiles: lp, colorDeck: cd };
 }
 
 // Dernière liste analysée (envoyée à la page Comparer)
 let cartesAnalysees = null, commanderAnalyse = null;
 
+// ===================== LISTE DES CARTES (types et coûts corrigeables) =====================
+// Corrections manuelles par nom de carte : { t: ['Creature', …] (types de la face avant), m: '{1}{U}' (coût) }
+let correctionsCartes = {};
+const TYPES_CARTE = ['Creature', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Planeswalker', 'Battle', 'Land'];
+const TYPES_CARTE_FR = { Creature: 'Créature', Instant: 'Éphémère', Sorcery: 'Rituel', Artifact: 'Artefact', Enchantment: 'Enchantement', Planeswalker: 'Planeswalker', Battle: 'Bataille', Land: 'Terrain' };
+
+function coutOrigine(c) {
+    return (c.card && (c.card.mana_cost || c.card.card_faces?.[0]?.mana_cost)) || '';
+}
+function typesDeLigne(typeLine) {
+    return TYPES_CARTE.filter(t => new RegExp(`\\b${t}\\b`, 'i').test(typeLine || ''));
+}
+
+// Les cartes analysées, corrections appliquées (sans modifier les originales)
+function cartesEffectives() {
+    return (cartesAnalysees || []).map(c => {
+        const k = correctionsCartes[c.nom];
+        if (!k) return c;
+        const e = { ...c };
+        if (k.t) {
+            // On remplace les types principaux, on garde « Legendary », « Snow », les sous-types…
+            const reste = (c.typeLine || '').replace(new RegExp(`\\b(${TYPES_CARTE.join('|')})\\b`, 'gi'), '').replace(/\s+/g, ' ').trim();
+            e.typeLine = (k.t.join(' ') + ' ' + reste).trim();
+        }
+        if (k.m != null) e.coutForce = k.m;
+        return e;
+    });
+}
+
+// Normalise un coût tapé à la main : « 1UU », « {1}{U}{U} », « 2 w/u »… → « {1}{U}{U} »
+function normaliserCoutSaisi(txt) {
+    const t = (txt || '').toUpperCase().replace(/\s+/g, '');
+    if (!t) return '';
+    const syms = [];
+    const re = /\{([^}]+)\}|(\d+)|([WUBRGCSX](?:\/[WUBRGCP])?)/g;
+    let m;
+    while ((m = re.exec(t))) syms.push(m[1] || m[2] || m[3]);
+    return syms.map(x => `{${x}}`).join('');
+}
+
+function modifierCarteType(nom, type, coche) {
+    const c = cartesAnalysees.find(x => x.nom === nom);
+    if (!c) return;
+    const k = correctionsCartes[nom] || {};
+    const actuels = k.t || typesDeLigne(c.typeLine);
+    k.t = TYPES_CARTE.filter(t => t === type ? coche : actuels.includes(t));
+    if (k.t.join() === typesDeLigne(c.typeLine).join()) delete k.t;
+    enregistrerCorrectionCarte(nom, k);
+}
+
+function modifierCarteCout(nom, valeur) {
+    const c = cartesAnalysees.find(x => x.nom === nom);
+    if (!c) return;
+    const k = correctionsCartes[nom] || {};
+    k.m = normaliserCoutSaisi(valeur);
+    if (k.m === coutOrigine(c)) delete k.m;
+    enregistrerCorrectionCarte(nom, k);
+}
+
+function enregistrerCorrectionCarte(nom, k) {
+    if (Object.keys(k).length) correctionsCartes[nom] = k; else delete correctionsCartes[nom];
+    reconstruireProfils();
+}
+
+function reinitialiserCartes() {
+    correctionsCartes = {};
+    reconstruireProfils();
+}
+
+// Nombre de cartes par type, d'après les types (corrigés) de la liste
+function compteursEffectifs() {
+    const { compteurs, typesRecherches } = deckStats;
+    if (!cartesAnalysees) return compteurs;
+    const r = {};
+    typesRecherches.forEach(t => { r[t] = 0; });
+    cartesEffectives().forEach(c => typesRecherches.forEach(t => { if (new RegExp(`\\b${t}\\b`, 'i').test(c.typeLine || '')) r[t] += c.qty; }));
+    return r;
+}
+
+// Reconstruit profils et coûts (MDFC, corrections de cartes) en gardant les corrections des profils de terrains
+function reconstruireProfils() {
+    if (!landProfiles || !cartesAnalysees) return;
+    const corrections = differencesProfils();
+    invaliderCaches();
+    ({ landProfiles, colorDeck } = construireProfils(cartesEffectives(), commanderAnalyse));
+    appliquerDifferencesProfils(corrections);
+    mulliganVersion++;
+    renderColorAnalysis();
+    if (deckStats) {
+        const role = document.querySelector('input[name="role"]:checked')?.value || 'play';
+        afficherResultats(role);
+    }
+    saveSettings();
+}
+
+function htmlListeCartes() {
+    if (!cartesAnalysees) return '';
+    const detailsAvant = document.getElementById('cardDetails');
+    const ouvert = detailsAvant ? detailsAvant.open : false;
+    const nb = cartesAnalysees.reduce((s, c) => s + c.qty, 0);
+    const nbModif = Object.keys(correctionsCartes).length;
+    let html = `<details class="collapsible-section" id="cardDetails"${ouvert ? ' open' : ''}>`;
+    html += `<summary>Liste des cartes (${nb} cartes${nbModif ? `, ${nbModif} corrigée${nbModif > 1 ? 's' : ''}` : ''})</summary>`;
+    html += `<p class="land-help">Types de la face avant et coût lus sur Scryfall. Corrige-les si besoin : le coût sert au <em>Tableau des coûts</em> (tape par ex. <code>1UU</code> ou <code>{2}{W/U}</code>, vide = pas de coût) ; cocher <em>Terrain</em> ajoute la carte aux profils des terrains, le décocher la passe dans les sorts. Les quantités des terrains se corrigent dans « Profils des terrains ».</p>`;
+    html += `<table class="land-profile-table card-list-table"><tr><th>Carte</th><th>Qté</th><th>Coût</th><th></th>`;
+    TYPES_CARTE.forEach(t => { html += `<th title="${TYPES_CARTE_FR[t]}">${TYPES_CARTE_FR[t].slice(0, 5)}${TYPES_CARTE_FR[t].length > 5 ? '.' : ''}</th>`; });
+    html += `</tr>`;
+    const echap = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const jsStr = s => echap(JSON.stringify(s));
+    cartesEffectives().forEach(c => {
+        const orig = cartesAnalysees.find(x => x.nom === c.nom);
+        const modif = !!correctionsCartes[c.nom];
+        const cout = c.coutForce != null ? c.coutForce : coutOrigine(c);
+        const types = typesDeLigne(c.typeLine);
+        let label = echap(c.nom);
+        if (c.isMDFC) label += ' <span style="color:#0366d6;">(MDFC)</span>';
+        if (modif) label += ` <span class="card-modif" title="Corrigé à la main (d'origine : ${echap(typesDeLigne(orig.typeLine).map(t => TYPES_CARTE_FR[t]).join(', ') || 'aucun type')}, ${echap(coutOrigine(orig) || 'pas de coût')})">✎</span>`;
+        html += `<tr${modif ? ' class="row-modif"' : ''}><td>${label}</td><td>${c.qty}</td>`;
+        html += `<td><input type="text" class="cost-input" value="${echap(cout)}" placeholder="—" onchange="modifierCarteCout(${jsStr(c.nom)}, this.value)"></td>`;
+        html += `<td class="cost-cell">${cout ? htmlCost(parseCost(cout)) : ''}</td>`;
+        TYPES_CARTE.forEach(t => {
+            html += `<td><input type="checkbox" ${types.includes(t) ? 'checked' : ''} title="${TYPES_CARTE_FR[t]}" onchange="modifierCarteType(${jsStr(c.nom)}, '${t}', this.checked)"></td>`;
+        });
+        html += `</tr>`;
+    });
+    html += `</table>`;
+    html += `<button class="btn btn-outline" style="margin-top:0.5rem;" onclick="reinitialiserCartes()"${nbModif ? '' : ' disabled'}>Réinitialiser la liste</button>`;
+    html += `</details>`;
+    return html;
+}
+
 async function preparerAnalyseCouleurs(cartes, source, commander) {
     invaliderCaches();
     cartesAnalysees = cartes; commanderAnalyse = commander;
+    correctionsCartes = {};
     ({ landProfiles, colorDeck } = construireProfils(cartes, commander));
     mulliganVersion++;
 
@@ -391,28 +522,9 @@ function changerRole(r) {
 
 function changerMdfcMode(mode) {
     mdfcMode = mode;
-    if (landProfiles) {
-        landProfiles.terrains.forEach(p => {
-            if (p.isMDFC && !p.isCycleur && !p.isLandGrant && !p.isTithe) {
-                if (mode === 'back') {
-                    p.tap = p._orig.tap; p.conditional = p._orig.conditional; p.colors = [...p._orig.colors];
-                } else {
-                    p.tap = 'never'; p.conditional = false; p.colors = [];
-                }
-            }
-        });
-        if (deckStats && compteursModifies) {
-            const baseLand = compteursModifies['Land'] - landProfiles.mdfcCount;
-            compteursModifies['Land'] = baseLand + (mode === 'back' ? landProfiles.mdfcCount : 0);
-        }
-        invaliderCaches();
-        renderColorAnalysis();
-        if (deckStats) {
-            const role = document.querySelector('input[name="role"]:checked')?.value || 'play';
-            afficherResultats(role);
-        }
-        saveSettings();
-    }
+    // Les MDFC passent de la liste des terrains à celle des sorts (ou l'inverse) : on reconstruit, en gardant les corrections manuelles
+    if (landProfiles && cartesAnalysees) reconstruireProfils();
+    else saveSettings();
 }
 
 function changerProbaMode(mode) {
@@ -459,6 +571,22 @@ async function ouvrirComparateur() {
         url += '#l=' + await compresser(JSON.stringify({ txt: lignes.join('\n'), ...reglages }));
     }
     window.open(url, '_blank');
+}
+
+// Réapplique des corrections manuelles (format de differencesProfils) aux profils, par nom de carte
+function appliquerDifferencesProfils(diff) {
+    landProfiles.terrains.forEach(p => {
+        const d = diff?.[p.nom];
+        if (!d) return;
+        if (d.x) simplifierProfil(p);
+        if (d.q != null) p.qty = d.q;
+        if (d.t) p.tap = d.t;
+        if (d.c != null) p.conditional = !!d.c;
+        if (d.s != null) p.snow = !!d.s;
+        if (d.k != null) p.colors = d.k.split('').filter(Boolean);
+        if (d.v) p.verifie = true;
+    });
+    recompterTerrains();
 }
 
 function recompterTerrains() {
@@ -781,7 +909,8 @@ function comparerCouts(a, b) {
 
 function afficherResultats(role) {
     if (!deckStats) return;
-    const { compteurs, totalCartes, typesRecherches, data } = deckStats;
+    const { totalCartes, typesRecherches, data } = deckStats;
+    const compteurs = compteursEffectifs();
     const resultDiv = document.getElementById('result');
     const isDraw = role === 'draw';
 
@@ -793,7 +922,6 @@ function afficherResultats(role) {
         return result;
     }
 
-    const compteursActuels = compteursModifies || compteurs;
     const N = totalCartes;
 
     let K, landInfoHtml = '';
@@ -807,7 +935,7 @@ function afficherResultats(role) {
         if (landProfiles.landGrantCount > 0) landInfoHtml += ` + ${landProfiles.landGrantCount} (Land Grant)`;
         landInfoHtml += ` = ${K}`;
     } else {
-        K = compteursActuels['Land'];
+        K = compteurs['Land'];
         landInfoHtml = `${K}`;
     }
 
@@ -876,10 +1004,10 @@ function afficherResultats(role) {
     html += `<strong>Terrains :</strong> ${landInfoHtml}<br><br>`;
     html += `<div class="type-editor"><strong>Nombre de cartes par type :</strong><table><tr><th>Type</th><th>Nombre</th></tr>`;
     typesRecherches.forEach(type => {
-        const val = compteursActuels[type] || 0;
-        html += `<tr><td>${type}</td><td><input type="number" min="0" max="${N}" value="${val}" onchange="modifierCompteur('${type}', this.value)"></td></tr>`;
+        html += `<tr><td>${type}</td><td>${compteurs[type] || 0}</td></tr>`;
     });
-    html += `</table></div>`;
+    html += `</table><p class="land-help">Lu sur la face avant de chaque carte (une carte peut avoir plusieurs types). Pour corriger un type, utilise « Liste des cartes » ci-dessous ; pour corriger le nombre de terrains, les quantités dans « Profils des terrains » (onglet Lancer un sort).</p></div>`;
+    html += htmlListeCartes();
 
     html += `<div class="mdfc-toggle"><strong>MDFC comptés comme :</strong> <span class="seg">`;
     html += `<label title="Face arrière"><input type="radio" name="mdfcModeTop" value="back" ${mdfcMode === 'back' ? 'checked' : ''} onchange="changerMdfcMode('back')">Terrains</label>`;
@@ -920,16 +1048,6 @@ function afficherResultats(role) {
     html += `</table>`;
 
     resultDiv.innerHTML = html;
-}
-
-function modifierCompteur(type, valeur) {
-    if (!compteursModifies) return;
-    const val = parseInt(valeur);
-    if (isNaN(val) || val < 0) return;
-    compteursModifies[type] = val;
-    const role = document.querySelector('input[name="role"]:checked')?.value || 'play';
-    afficherResultats(role);
-    saveSettings();
 }
 
 window.addEventListener('DOMContentLoaded', () => {

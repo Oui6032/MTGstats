@@ -40,10 +40,6 @@ function differencesProfils() {
 }
 
 function etatPartage() {
-    const compteurs = {};
-    if (deckStats && compteursModifies) {
-        for (const t in compteursModifies) if (compteursModifies[t] !== deckStats.compteurs[t]) compteurs[t] = compteursModifies[t];
-    }
     return {
         v: 1,
         deck: dernierDeck,
@@ -53,7 +49,8 @@ function etatPartage() {
         jeu: document.querySelector('input[name="role"]:checked')?.value || 'play',
         role: currentRole, tour: currentTurn, proba: probaMode, calcul: calculMode,
         cout: currentCost, onglet: ongletActif,
-        compteurs, profils: differencesProfils(),
+        profils: differencesProfils(),
+        cartes: correctionsCartes,
     };
 }
 
@@ -102,19 +99,11 @@ async function ouvrirLienPartage() {
     }
     if (!landProfiles || !deckStats) return true;
     currentCost = Array.isArray(e.cout) ? e.cout : [];
-    Object.assign(compteursModifies, e.compteurs || {});
-    landProfiles.terrains.forEach(p => {
-        const d = e.profils?.[p.nom];
-        if (!d) return;
-        if (d.x) simplifierProfil(p);
-        if (d.q != null) p.qty = d.q;
-        if (d.t) p.tap = d.t;
-        if (d.c != null) p.conditional = !!d.c;
-        if (d.s != null) p.snow = !!d.s;
-        if (d.k != null) p.colors = d.k.split('').filter(Boolean);
-        if (d.v) p.verifie = true;
-    });
-    recompterTerrains();
+    if (e.cartes && Object.keys(e.cartes).length) {
+        correctionsCartes = e.cartes;
+        ({ landProfiles, colorDeck } = construireProfils(cartesEffectives(), commanderAnalyse));
+    }
+    appliquerDifferencesProfils(e.profils);
     const minI = document.getElementById('mulliganMin'), maxI = document.getElementById('mulliganMax');
     if (minI && e.min != null) minI.value = e.min;
     if (maxI && e.max != null) maxI.value = e.max;

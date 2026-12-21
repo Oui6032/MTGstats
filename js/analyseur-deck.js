@@ -42,7 +42,6 @@ async function analyserDeck() {
     try {
         const { cartes, compteurs, totalCartes, typesRecherches, data } = await chargerCartesMoxfield(input);
         deckStats = { compteurs, totalCartes, typesRecherches, data };
-        compteursModifies = { ...compteurs };
         afficherResultats('play');
         await preparerAnalyseCouleurs(cartes, 'scryfall', null);
     } catch (error) {
@@ -243,7 +242,6 @@ async function finaliserAnalyseTxt(cartesMain, commander) {
         data: { name: nomDeck, format },
         commander: commander ? { nom: commander.nom, typeLine: commanderTypeLine, card: commanderCard } : null,
     };
-    compteursModifies = { ...compteurs };
     afficherResultats('play');
     await preparerAnalyseCouleurs(cartes, 'scryfall', commander);
     if (nonTrouvees.length > 0) {
