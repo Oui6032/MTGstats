@@ -732,8 +732,9 @@
 
             // Terrains à 2 manas : `mana` = les manas produits d'un coup (Ancient Tomb : C C ; Simic Growth Chamber : G U).
             // Sol lands : Ancient Tomb, City of Traitors, Crystal Vein (sacrifié), Temple of the False God (5 terrains).
-            // Exclus : Eldrazi Temple, Shrine… (« spend this mana only ») restent à 1 mana.
-            const deuxManas = oracle.match(/\{t\}(?:, sacrifice [^:]*)?: add ((?:\{[wubrgc]\}){2})\./);
+            // Depletion lands (Peat Bog, Hickory Woodlot) : 2 manas, arrivent engagés.
+            // Exclus : Eldrazi Temple, Shrine… (« spend this mana only ») et Phyrexian Tower (sacrifier une créature).
+            const deuxManas = oracle.match(/\{t\}(?:, (?:sacrifice this land|remove a depletion counter from this land))?: add ((?:\{[wubrgc]\}){2})\./);
             if (deuxManas && !oracle.includes('spend this mana only')) {
                 const mana = deuxManas[1].match(/[wubrgc]/g).map(c => c.toUpperCase());
                 const colors = [...new Set(mana)];
@@ -741,7 +742,8 @@
                     return { tap: 'always', conditional: false, colors, mana, bounce: true, conditions: null, snow, landcyclingCost: null };
                 }
                 const solCond = nom === 'temple of the false god' ? 'temple5' : null;
-                return { tap: 'never', conditional: false, colors, mana, city: nom === 'city of traitors', solCond, conditions: null, snow, landcyclingCost: null };
+                const engage = oracle.includes('enters tapped') || oracle.includes('enters the battlefield tapped');
+                return { tap: engage ? 'always' : 'never', conditional: false, colors, mana, city: nom === 'city of traitors', solCond, conditions: null, snow, landcyclingCost: null };
             }
 
             if (/\{[wubrg]\/[wubrg]\}/.test(oracle) && oracle.includes('add')) {
@@ -766,12 +768,19 @@
             if (nom === 'multiversal passage') return { tap: 'never', conditional: false, colors: cinqCouleurs, conditions: null, snow, landcyclingCost: null };
             if (nom === 'safewright quest' || nom === 'ranger\'s path') return { tap: 'never', conditional: false, colors: [], conditions: null, snow, landcyclingCost: null };
 
-            if (oracle.includes('search your library for')) {
+            if (/^(?:\{t\}|when this land enters)[^\n]*search your library for/m.test(oracle)) {
                 const alwaysTap = oracle.includes('enters tapped') || oracle.includes('enters the battlefield tapped');
                 return { tap: alwaysTap ? 'always' : 'never', conditional: false, colors: allColors, conditions: null, snow, landcyclingCost: null };
             }
             // Command Tower & co. (« commander's color identity ») restent limités à l'identité ; les autres « any color » donnent les 5 couleurs.
-            if (produced.length >= 5) return { tap: 'never', conditional: false, colors: oracle.includes('color identity') ? allColors : cinqCouleurs, conditions: null, snow, landcyclingCost: null };
+            if (produced.length >= 5) {
+                // « any color » réservé à certains sorts (Abundant Countryside) ou payant (Talon Gates : {1}, {T}) → {C} seulement
+                if (oracle.includes('spend this mana only') || /\{\d+\}, \{t\}: add one mana of any color/.test(oracle)) {
+                    return { tap: 'never', conditional: false, colors: ['C'], conditions: null, snow, landcyclingCost: null };
+                }
+                const engage = /enters (?:the battlefield )?tapped\./.test(oracle); // Pit of Offerings (pas Starting Town : « unless »)
+                return { tap: engage ? 'always' : 'never', conditional: false, colors: oracle.includes('color identity') ? allColors : cinqCouleurs, conditions: null, snow, landcyclingCost: null };
+            }
             if (oracle.includes('pay 2 life')) {
                 const cols = produced.filter(c => c !== 'C');
                 return { tap: 'never', conditional: false, colors: cols.length > 0 ? cols : ['C'], conditions: null, snow, landcyclingCost: null };
@@ -783,6 +792,16 @@
             if (oracle.includes('return a land you control')) {
                 const cols = produced.filter(c => c !== 'C');
                 return { tap: 'always', conditional: false, colors: cols.length > 0 ? cols : ['C'], conditions: null, snow, landcyclingCost: null };
+            }
+
+            const lignesAdd = oracle.split('\n').map(l => l.match(/^\{t\}: add \{([wubrg])\}\.(.*)$/)).filter(Boolean);
+            if (lignesAdd.length === 2 && lignesAdd.some(m => m[2].includes('activate only if you control'))) {
+                const base = lignesAdd.find(m => !m[2].includes('activate only if'));
+                const cond = lignesAdd.find(m => m[2].includes('activate only if'));
+                if (base) {
+                    const b = base[1].toUpperCase(), c = cond[1].toUpperCase();
+                    return { tap: 'never', conditional: true, colors: [b, c], conditions: { baseColors: [b], condColors: { [c]: { need: extractNeedTypes(cond[2]) } } }, snow, landcyclingCost: null };
+                }
             }
 
             const entersTapped = oracle.includes('enters tapped') || oracle.includes('enters the battlefield tapped');
@@ -797,7 +816,11 @@
                     const words = { 'two': 2, 'three': 3, 'one': 1, 'four': 4 };
                     needLandCount = words[mCount[1]] || parseInt(mCount[1]) || 2;
                 }
-                return { tap: 'maybe', conditional: false, colors: cols.length > 0 ? cols : ['C'], conditions: { needTypes, needLandCount }, snow, landcyclingCost: null };
+                // « unless you control two or more basic lands » (Cinder Glade, Vernal Fen)
+                const mBasic = oracle.match(/unless you control (two|three) or more basic lands/);
+                const conditions = { needTypes, needLandCount };
+                if (mBasic) conditions.needBasicCount = { two: 2, three: 3 }[mBasic[1]];
+                return { tap: 'maybe', conditional: false, colors: cols.length > 0 ? cols : ['C'], conditions, snow, landcyclingCost: null };
             }
 
             if (oracle.includes('unless you control') && !entersTappedUnless) {
@@ -815,7 +838,6 @@
 
             if (oracle.includes('deals 1 damage to you')) {
                 const cols = produced.slice();
-                if (!cols.includes('C')) cols.push('C');
                 return { tap: 'never', conditional: false, colors: cols, conditions: null, snow, landcyclingCost: null };
             }
             if (produced.length === 1 && produced[0] === 'C') {
@@ -827,7 +849,8 @@
                 if (new RegExp(`\\b${st}\\b`, 'i').test(typeLine)) colsDepuisSousType.push(sousTypes[st]);
             }
             if (colsDepuisSousType.length > 0) {
-                return { tap: 'never', conditional: false, colors: colsDepuisSousType, conditions: null, snow, landcyclingCost: null };
+                // Dryad Arbor : créature, ne peut pas être engagée le tour où elle arrive
+                return { tap: /\bcreature\b/.test(typeLine) ? 'always' : 'never', conditional: false, colors: colsDepuisSousType, conditions: null, snow, landcyclingCost: null };
             }
             if (typeLine.includes('basic')) {
                 const cols = produced.filter(c => c !== 'C');
@@ -867,7 +890,7 @@
                 const profil = detecterProfilTerrain(cardPourProfil, deckColors, nomNorm);
                 // Types de base du terrain (pour les conditions « si vous contrôlez une Île… »)
                 const typeLineProfil = (cardPourProfil?.type_line || '').toLowerCase();
-                profil.landTypes = ['plains', 'island', 'swamp', 'mountain', 'forest'].filter(st => new RegExp(`\\b${st}\\b`).test(typeLineProfil));
+                profil.landTypes = ['plains', 'island', 'swamp', 'mountain', 'forest', 'basic'].filter(st => new RegExp(`\\b${st}\\b`).test(typeLineProfil));
                 return {
                     nom: t.nom, qty: t.qty,
                     isMDFC: !!t.isMDFC, isCycleur: !!t.isCycleur, isTithe: !!t.isTithe, isLandGrant: !!t.isLandGrant,
@@ -1353,6 +1376,7 @@
             if (mode === 'profond') landProfiles.terrains.forEach(p => {
                 if (p.qty <= 0) return;
                 (p.conditions?.needTypes || []).forEach(t => typesRecherches.add(t));
+                if (p.conditions?.needBasicCount) typesRecherches.add('basic');
                 // Verges : « activez seulement si vous contrôlez une Île ou une Montagne »
                 Object.values(p.conditions?.condColors || {}).forEach(cc => (cc.need || []).forEach(t => typesRecherches.add(t)));
             });
@@ -1766,6 +1790,8 @@
                     if (cd.needLandCount !== null && cd.needLandCount !== undefined) condOk = A + (enJeuEnPlus || 0) <= cd.needLandCount;
                     // « engagé sauf si vous contrôlez une Île ou une Montagne »
                     if (cd.needTypes && cd.needTypes.length > 0) condOk = condOk && A >= 1 && autreDeType(t, cd.needTypes);
+                    // « engagé sauf si vous contrôlez N terrains de base ou plus » (parmi les autres terrains piochés)
+                    if (cd.needBasicCount) condOk = condOk && A >= cd.needBasicCount && (nbParType.basic || 0) - (t.landTypes.includes('basic') ? 1 : 0) >= cd.needBasicCount;
                     if (!condOk) continue;
                 }
                 cols = couleursEnJeu(t);
