@@ -35,20 +35,28 @@
     <details class="guide-box">
         <summary>📖 Tuto : comment ça marche ?</summary>
         <div class="guide-content">
-            <p>Pour un deck de <strong>99 cartes</strong> rempli de Sphinx's Approach et contenant <strong>3 wincons</strong>. À chaque cycle, on défausse <strong>2 Sphinx's Approach</strong> de la main pour piocher <strong>4 cartes</strong>. La question : est-ce qu'on trouve toutes les wincons avant de tomber à court de Sphinx's Approach en main ?</p>
+            <p>Pour un deck (par défaut <strong>99 cartes</strong>) rempli de Sphinx's Approach et contenant quelques <strong>wincons</strong> (par défaut <strong>3</strong>, toutes nécessaires). À chaque cycle, on défausse <strong>2 Sphinx's Approach</strong> de la main pour piocher <strong>4 cartes</strong>. La question : est-ce qu'on trouve toutes les wincons avant de tomber à court de Sphinx's Approach en main ?</p>
             <ul>
-                <li><strong>Remplis l'état actuel</strong> : combien de Sphinx's Approach dans le deck, combien sont déjà passés (cimetière, exil…), combien sont en main, combien d'autres cartes sont déjà passées, et combien de wincons tu as déjà en main.</li>
-                <li><strong>Résultat 1</strong> : probabilité de réunir les 3 wincons avant de bloquer.</li>
+                <li><strong>Remplis l'état actuel</strong> : taille du deck et nombre de wincons, puis combien de Sphinx's Approach dans le deck, combien sont déjà passés (cimetière, exil…), combien sont en main, combien d'autres cartes sont déjà passées, et combien de wincons tu as déjà en main.</li>
+                <li><strong>Résultat 1</strong> : probabilité de réunir toutes les wincons avant de bloquer.</li>
                 <li><strong>Résultat 2</strong> : probabilité de pouvoir cycler jusqu'à vider la bibliothèque (moins de 4 cartes restantes).</li>
                 <li><strong>Résultat 3</strong> : nombre moyen de cartes piochées avant d'avoir les wincons manquantes, en ne comptant que les parties où ça réussit.</li>
             </ul>
-            <p>Le calcul est exact (pas de simulation au hasard) et se met à jour à chaque modification.</p>
+            <p>Le calcul est exact (pas de simulation au hasard) et se met à jour à chaque modification. Détails : <a href="apropos.html#sphinx">À propos et méthode</a>.</p>
         </div>
     </details>
 
     <p>Calculez la probabilité de piocher toutes vos wincons avant de ne plus avoir 2 Sphinx's Approach à défausser.</p>
 
     <div style="margin-bottom: 1rem;">
+        <div class="form-group">
+            <label>Nombre de cartes dans le deck :</label>
+            <input type="number" id="deckTotal" min="1" value="99" oninput="calculer()">
+        </div>
+        <div class="form-group">
+            <label>Nombre de wincons dans le deck :</label>
+            <input type="number" id="winconsTotal" min="1" value="3" oninput="calculer()">
+        </div>
         <div class="form-group">
             <label>Nombre total de Sphinx's Approach dans le deck :</label>
             <input type="number" id="sphinxTotal" min="0" value="54" oninput="calculer()">
@@ -84,54 +92,9 @@
             return result;
         }
 
-        function calculer() {
-            const resultDiv = document.getElementById('result');
-            resultDiv.classList.remove('error');
-
-            const totalDeck = 99;
-            const totalWincons = 3;
-
-            const sTotal = parseInt(document.getElementById('sphinxTotal').value);
-            const sPasses = parseInt(document.getElementById('sphinxPasses').value);
-            const sMain = parseInt(document.getElementById('sphinxMain').value);
-            const aPasses = parseInt(document.getElementById('autresPasses').value);
-            const wMain = parseInt(document.getElementById('winconsMain').value);
-
-            if ([sTotal, sPasses, sMain, aPasses, wMain].some(v => isNaN(v) || v < 0)) {
-                resultDiv.innerHTML = '<span style="color: var(--muted);">En attente de valeurs valides...</span>';
-                return;
-            }
-
-            const S = sTotal - sPasses - sMain;
-            const W = totalWincons - wMain;
-            const A = totalDeck - sTotal - totalWincons - aPasses;
-
-            if (S < 0) {
-                resultDiv.innerHTML = '<span class="error">Erreur : Le nombre de Sphinx\'s Approach restants est négatif.</span>';
-                return;
-            }
-            if (W < 0) {
-                resultDiv.innerHTML = '<span class="error">Erreur : Le nombre de Wincons restants est négatif.</span>';
-                return;
-            }
-            if (A < 0) {
-                resultDiv.innerHTML = '<span class="error">Erreur : Le nombre d\'autres cartes restantes est négatif.</span>';
-                return;
-            }
-            
-            const N = S + A + W;
-            const verificationHtml = `<div class="verification">Bibliothèque restante : ${N} cartes (dont ${S} Sphinx's Approach, ${W} Wincons à piocher, ${A} autres)</div>`;
-
-            if (W === 0) {
-                resultDiv.innerHTML = verificationHtml + '<div class="big-number">100.0 %</div><p>Toutes les wincons sont déjà en main !</p>';
-                return;
-            }
-
-            if (sMain < 2) {
-                resultDiv.innerHTML = verificationHtml + '<div class="big-number">0.0 %</div><p>Impossible : vous n\'avez pas 2 Sphinx\'s Approach en main pour lancer le premier cycle.</p>';
-                return;
-            }
-
+        // Calcul exact (sans DOM, testé par tests/outils.test.js). S, W, A = Sphinx's Approach, wincons
+        // et autres cartes dans la bibliothèque ; sMain = Sphinx's Approach en main.
+        function calculSphinx(S, W, A, sMain) {
             const memoWin = new Map();
             const memoDeck = new Map();
 
@@ -230,11 +193,60 @@
             }
 
             const resultWin = probaGagner(S, W, A, sMain);
-            const probaWin = resultWin.proba;
-            const cartesRestantesMoy = probaWin > 0 ? resultWin.cartesRestantes / probaWin : 0;
-            const cartesPiochéesMoy = N - cartesRestantesMoy;
+            return { probaWin: resultWin.proba, cartesRestantes: resultWin.cartesRestantes, probaDeck: probaViderDeck(S, W, A, sMain) };
+        }
+
+        function calculer() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.classList.remove('error');
+
+            const totalDeck = parseInt(document.getElementById('deckTotal').value);
+            const totalWincons = parseInt(document.getElementById('winconsTotal').value);
+
+            const sTotal = parseInt(document.getElementById('sphinxTotal').value);
+            const sPasses = parseInt(document.getElementById('sphinxPasses').value);
+            const sMain = parseInt(document.getElementById('sphinxMain').value);
+            const aPasses = parseInt(document.getElementById('autresPasses').value);
+            const wMain = parseInt(document.getElementById('winconsMain').value);
+
+            if ([totalDeck, totalWincons, sTotal, sPasses, sMain, aPasses, wMain].some(v => isNaN(v) || v < 0)) {
+                resultDiv.innerHTML = '<span style="color: var(--muted);">En attente de valeurs valides...</span>';
+                return;
+            }
+
+            const S = sTotal - sPasses - sMain;
+            const W = totalWincons - wMain;
+            const A = totalDeck - sTotal - totalWincons - aPasses;
+
+            if (S < 0) {
+                resultDiv.innerHTML = '<span class="error">Erreur : Le nombre de Sphinx\'s Approach restants est négatif.</span>';
+                return;
+            }
+            if (W < 0) {
+                resultDiv.innerHTML = '<span class="error">Erreur : Le nombre de Wincons restants est négatif.</span>';
+                return;
+            }
+            if (A < 0) {
+                resultDiv.innerHTML = '<span class="error">Erreur : Le nombre d\'autres cartes restantes est négatif.</span>';
+                return;
+            }
             
-            const probaDeck = probaViderDeck(S, W, A, sMain);
+            const N = S + A + W;
+            const verificationHtml = `<div class="verification">Bibliothèque restante : ${N} cartes (dont ${S} Sphinx's Approach, ${W} Wincons à piocher, ${A} autres)</div>`;
+
+            if (W === 0) {
+                resultDiv.innerHTML = verificationHtml + '<div class="big-number">100.0 %</div><p>Toutes les wincons sont déjà en main !</p>';
+                return;
+            }
+
+            if (sMain < 2) {
+                resultDiv.innerHTML = verificationHtml + '<div class="big-number">0.0 %</div><p>Impossible : vous n\'avez pas 2 Sphinx\'s Approach en main pour lancer le premier cycle.</p>';
+                return;
+            }
+
+            const { probaWin, cartesRestantes, probaDeck } = calculSphinx(S, W, A, sMain);
+            const cartesRestantesMoy = probaWin > 0 ? cartesRestantes / probaWin : 0;
+            const cartesPiochéesMoy = N - cartesRestantesMoy;
 
             let html = verificationHtml;
             html += `<div class="big-number">${(probaWin * 100).toFixed(1)} %</div>`;

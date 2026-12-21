@@ -145,6 +145,36 @@
             return result;
         }
 
+        // Probabilité que n cartes tirées parmi N respectent les min/max de chaque catégorie
+        // (catégories disjointes ; le reste forme « Autres »). Calcul exact, sans DOM : testé par tests/outils.test.js
+        function probaMultivariee(N, n, categories) {
+            const autres = N - categories.reduce((s, c) => s + c.quantite, 0);
+            const denominateur = combinaison(N, n);
+            let probaTotale = 0, probaContraintes = 0;
+            const tirage = [];
+            function rec(index, restant) {
+                if (index === categories.length) {
+                    if (restant > autres) return;
+                    let proba = combinaison(autres, restant) / denominateur;
+                    let valide = true;
+                    categories.forEach((cat, i) => {
+                        proba *= combinaison(cat.quantite, tirage[i]);
+                        if (tirage[i] < cat.min || tirage[i] > cat.max) valide = false;
+                    });
+                    probaTotale += proba;
+                    if (valide) probaContraintes += proba;
+                    return;
+                }
+                const maxIci = Math.min(categories[index].quantite, restant);
+                for (let x = 0; x <= maxIci; x++) {
+                    tirage[index] = x;
+                    rec(index + 1, restant - x);
+                }
+            }
+            rec(0, n);
+            return { probaContraintes, probaTotale, autres };
+        }
+
         function calculer() {
             const resultDiv = document.getElementById('result');
             resultDiv.classList.remove('error');
@@ -164,50 +194,7 @@
                 return;
             }
 
-            const autres = N - sommeQuantites;
-            const tirages = [];
-
-            function rec(index, restant, current) {
-                if (index === categories.length) {
-                    if (restant <= autres) {
-                        tirages.push([...current, restant]);
-                    }
-                    return;
-                }
-                const cat = categories[index];
-                const maxIci = Math.min(cat.quantite, restant);
-                for (let x = 0; x <= maxIci; x++) {
-                    current.push(x);
-                    rec(index + 1, restant - x, current);
-                    current.pop();
-                }
-            }
-
-            rec(0, n, []);
-
-            let probaTotale = 0;
-            let probaContraintes = 0;
-            const denominateur = combinaison(N, n);
-
-            tirages.forEach(tirage => {
-                let proba = 1;
-                for (let i = 0; i < categories.length; i++) {
-                    proba *= combinaison(categories[i].quantite, tirage[i]);
-                }
-                proba *= combinaison(autres, tirage[tirage.length - 1]);
-                proba /= denominateur;
-
-                probaTotale += proba;
-
-                let valide = true;
-                for (let i = 0; i < categories.length; i++) {
-                    if (tirage[i] < categories[i].min || tirage[i] > categories[i].max) {
-                        valide = false;
-                        break;
-                    }
-                }
-                if (valide) probaContraintes += proba;
-            });
+            const { probaContraintes, probaTotale, autres } = probaMultivariee(N, n, categories);
 
             // Contraintes impossibles : on prévient, la probabilité sera de 0 %
             const alertes = [];

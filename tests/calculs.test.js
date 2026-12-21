@@ -2,7 +2,8 @@ const fs = require('fs');
 // Usage : node tests/calculs.test.js   (depuis le dossier du site)
 // Vérifie : borne basse ≤ profond ≤ borne haute, et calcul simple = force brute.
 const path = require('path');
-const src = fs.readFileSync(process.argv[2] || path.join(__dirname, '..', 'analyseur.html'), 'utf8');
+const src = ['analyseur-calculs.js', 'analyseur-deck.js', 'analyseur-ui.js']
+  .map(f => fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8')).join('\n');
 function extract(name) {
   const i = src.search(new RegExp('function ' + name + '\\s*\\('));
   if (i < 0) throw new Error('missing ' + name);

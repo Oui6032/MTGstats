@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>À propos et méthode — MTGStats</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 820px; margin: 3rem auto; padding: 0 1rem; background: #f9f9f9; color: #333; line-height: 1.55; }
+        h2 { font-size: 1.2rem; color: #2ea44f; margin: 2rem 0 0.5rem; }
+        h3 { font-size: 1rem; margin: 1.2rem 0 0.3rem; }
+        p, li { font-size: 0.95rem; }
+        ul { padding-left: 1.4rem; }
+        li { margin-bottom: 0.35rem; }
+        a { color: #0366d6; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .sommaire { background: #fff; border: 1px solid #e1e4e8; border-radius: 8px; padding: 0.6rem 1rem; font-size: 0.9rem; }
+        .sommaire a { margin-right: 1rem; white-space: nowrap; }
+        code { font-size: 0.85rem; background: rgba(127,127,127,0.15); padding: 0 0.25rem; border-radius: 3px; }
+        footer { margin-top: 3rem; font-size: 0.85rem; color: #888; text-align: center; }
+        body.dark h2 { color: #3fb950; }
+        body.dark a { color: #58a6ff; }
+        body.dark .sommaire { background: #1e1e1e; border-color: #333; }
+    </style>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="stylesheet" href="theme.css">
+</head>
+<body class="dark">
+    <script src="theme.js"></script>
+    <header class="site-header">
+        <a class="site-brand" href="index.html" title="Retour à l'accueil"><img src="logo-detoure.png" alt="">MTGStats</a>
+        <span class="site-sep">›</span>
+        <h1>À propos et méthode</h1>
+    </header>
+
+    <p>MTGStats est un petit ensemble d'outils de probabilités pour Magic: The Gathering, pensé pour le Duel Commander et les tournois. Cette page explique, une fois pour toutes, comment les chiffres sont obtenus, ce qu'ils ne prennent pas en compte, et ce qui se passe avec tes données.</p>
+
+    <nav class="sommaire">
+        <a href="#principes">Principes</a>
+        <a href="#analyseur">Analyseur</a>
+        <a href="#hypergeo">Hypergéométrique</a>
+        <a href="#sphinx">Sphinx's Approach</a>
+        <a href="#top8">Top 8</a>
+        <a href="#donnees">Tes données</a>
+        <a href="#verification">Vérification</a>
+    </nav>
+
+    <h2 id="principes">Principes communs</h2>
+    <ul>
+        <li><strong>Tout est calculé dans ton navigateur.</strong> Il n'y a pas de serveur MTGStats : le site n'est qu'un ensemble de pages.</li>
+        <li><strong>Calcul exact quand c'est possible.</strong> Les probabilités de pioche suivent la <em>loi hypergéométrique</em> : on compte exactement toutes les mains possibles, sans tirage au hasard. Une simulation (Monte Carlo) n'est utilisée que quand le calcul exact est hors de portée, et c'est alors indiqué.</li>
+        <li><strong>Un modèle simplifie le jeu.</strong> Chaque outil fait des hypothèses (listées ci-dessous et dans la section « Limites » de chaque page). Un chiffre n'est juste que si ces hypothèses correspondent à ta situation.</li>
+    </ul>
+
+    <h2 id="analyseur">Analyseur de decklist</h2>
+    <h3>Terrains et mulligans</h3>
+    <p>Distribution exacte du nombre de terrains à chaque tour, en Play ou en Draw, avec le <em>London Mulligan</em>. Tu choisis combien de terrains une main doit avoir pour être gardée. Si elle ne convient pas, on mulligane. La 4e main est toujours gardée, et on remet sous la bibliothèque les cartes en trop de la façon la plus utile.</p>
+    <h3>Lancer un sort</h3>
+    <p>Pour un coût donné (par exemple <code>{1}{U}{R}</code>) et un tour donné, c'est la probabilité d'avoir en jeu les terrains qui permettent de le payer. Le modèle :</p>
+    <ul>
+        <li>chaque terrain donne 1 mana (sauf les terrains à 2 manas, comme Ancient Tomb ou les bouncelands) ;</li>
+        <li>on pose au plus un terrain par tour, et les terrains posés avant sont choisis au mieux parmi ceux piochés ;</li>
+        <li>un terrain qui arrive engagé ce tour-ci ne produit rien ce tour-là ;</li>
+        <li>savoir si les couleurs sont payables est vérifié exactement (on cherche une affectation de chaque terrain à un symbole du coût).</li>
+    </ul>
+    <p><strong>Simple</strong> donne une fourchette : la borne basse suppose tout au pire, la borne haute tout au mieux. <strong>Profond</strong> modélise chaque terrain (conditions des checklands, fastlands, fetchs, filter lands…) et donne une seule valeur, toujours comprise dans la fourchette.</p>
+    <h3>Reconnaissance des terrains</h3>
+    <p>Chaque terrain est interprété d'après son texte Oracle (récupéré sur Scryfall). La colonne <em>Interprété comme</em> du tableau des profils dit ce que le calcul en fait. Un terrain au texte inhabituel est signalé ⚠️ et peut être corrigé à la main.</p>
+    <h3>Ce qui n'est pas compté</h3>
+    <ul>
+        <li>Les sources de mana qui ne sont pas des terrains (mana rocks, elfes, rituels) ;</li>
+        <li>les réductions de coût et les coûts alternatifs ;</li>
+        <li>un mulligan qui regarderait les couleurs de la main (seul le nombre de terrains compte) ;</li>
+        <li>le détail complet est dans la section <em>Limites et hypothèses du calcul</em> de l'analyseur.</li>
+    </ul>
+
+    <h2 id="hypergeo">Calculateur hypergéométrique</h2>
+    <p>Il donne la probabilité qu'un tirage de <em>n</em> cartes parmi <em>N</em> respecte un minimum et un maximum dans chaque catégorie, toutes en même temps. Le calcul est exact (loi hypergéométrique multivariée). Les catégories doivent être <strong>disjointes</strong> : une carte n'appartient qu'à une seule catégorie, et les cartes restantes forment « Autres ».</p>
+
+    <h2 id="sphinx">Sphinx's Approach</h2>
+    <p>On suit tous les états possibles d'une chaîne « défausser 2 Sphinx's Approach, piocher 4 » jusqu'à avoir toutes les wincons ou ne plus pouvoir défausser. Le calcul est exact (récurrence avec mémorisation). Quand il reste moins de 4 cartes, on pioche ce qui reste.</p>
+
+    <h2 id="top8">Calculateur Top 8</h2>
+    <ul>
+        <li>Le classement vient d'un CSV (GetPaired) ou d'une capture d'écran de Companion. La capture est lue sur ton appareil (Tesseract.js, qui télécharge depuis jsDelivr son programme et le dictionnaire français) et n'est envoyée nulle part.</li>
+        <li>La dernière ronde est appariée dans l'ordre du classement, sans revanche. Les autres tables jouent ou font ID selon leur intérêt.</li>
+        <li><strong>Safe / Bulle / Out</strong> : l'outil explore le pire et le meilleur cas des autres tables. Comme l'OMW final n'est pas connu, ton OMW est compté 10 % plus bas dans le pire cas.</li>
+        <li><strong>% Top 8</strong> : la dernière ronde est rejouée des milliers de fois, avec un OMW qui varie un peu. Ce chiffre est une estimation, pas un calcul exact.</li>
+        <li>Les réglages ont été calibrés sur des tournois suisses simulés : environ 3 % des « Safe » ne finissent pas Top 8. Ce n'est jamais une garantie.</li>
+    </ul>
+
+    <h2 id="donnees">Tes données</h2>
+    <ul>
+        <li><strong>Rien n'est envoyé à un serveur MTGStats</strong> : il n'y en a pas. Pas de compte, pas de statistiques de visite.</li>
+        <li><strong>Services extérieurs</strong> : l'analyseur envoie les <em>noms des cartes</em> à <a href="https://scryfall.com/docs/api" target="_blank" rel="noopener">Scryfall</a> pour lire leur texte. Avec un lien Moxfield, l'identifiant du deck passe par un petit relais qui interroge Moxfield. La page charge aussi les symboles de mana (police <em>Mana</em>) depuis jsDelivr.</li>
+        <li><strong>Dans ton navigateur</strong> : le thème clair/sombre, ainsi que la dernière decklist et quelques réglages de l'analyseur, sont gardés en mémoire locale (bouton <em>Réinitialiser la sauvegarde</em> pour les effacer). Les cartes déjà téléchargées depuis Scryfall sont gardées le temps de l'onglet, puis effacées à sa fermeture.</li>
+        <li><strong>Lien de partage</strong> : la decklist et les réglages sont rangés dans le lien lui-même (après le <code>#</code>). Cette partie du lien n'est pas envoyée au serveur qui héberge la page. En revanche, la personne à qui tu envoies le lien voit ton deck.</li>
+        <li>Le Top 8 n'enregistre rien : un classement importé disparaît quand tu fermes la page.</li>
+    </ul>
+
+    <h2 id="verification">Comment les calculs sont vérifiés</h2>
+    <p>Le code est public sur <a href="https://github.com/Oui6032/MTGstats" target="_blank" rel="noopener">GitHub</a>, avec des tests automatiques dans le dossier <code>tests/</code> :</p>
+    <ul>
+        <li><code>calculs.test.js</code> (analyseur) : les calculs rapides sont comparés à une énumération brute de toutes les mains, et le test vérifie que Profond est toujours dans la fourchette Simple sur de vrais decks ;</li>
+        <li><code>outils.test.js</code> (hypergéométrique et Sphinx) : valeurs connues et comparaison avec des simulations au hasard ;</li>
+        <li><code>top8.simulation.js</code> : des tournois suisses simulés, pour mesurer combien de verdicts « Safe » se trompent.</li>
+    </ul>
+
+    <footer>
+        MTGStats — tout est calculé dans votre navigateur. Code open source sur <a href="https://github.com/Oui6032/MTGstats" target="_blank" rel="noopener">GitHub</a>.
+    </footer>
+</body>
+</html>
