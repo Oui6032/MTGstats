@@ -58,7 +58,7 @@
         a.card p { 
             margin: 0; 
             font-size: 0.9rem; 
-            color: #666; 
+            color: var(--muted); 
             flex-grow: 1;
         }
         
@@ -85,14 +85,13 @@
         footer a { color: #0366d6; text-decoration: none; }
         footer a:hover { text-decoration: underline; }
     </style>
+    <link rel="stylesheet" href="theme.css">
 </head>
-<body>
-    <h1>
-        <span class="mana-logo">
-            <img src="logo.png" alt="Logo Magic 5 couleurs">
-        </span>
-        MTGStats
-    </h1>
+<body class="dark">
+    <script src="theme.js"></script>
+    <header class="site-header">
+        <h1 class="site-brand"><img src="logo-detoure.png" alt="">MTGStats</h1>
+    </header>
 
     <p class="intro">
         Bienvenue sur <strong>MTGStats</strong>, un ensemble de petits outils statistiques pensés pour les joueurs de Magic: The Gathering, en particulier en <strong>Duel Commander</strong> et en tournoi. 
@@ -102,7 +101,8 @@
     <div class="cards">
         <a class="card" href="analyseur.html">
             <h2>Analyseur de decklist</h2>
-            <p>Analyse vos chances de land tous les tours, en tenant compte des mulligans et autres statistiques sur vos decks.</p>        </a>
+            <p>Analyse la base de mana de votre deck : terrains à chaque tour (mulligans compris) et chances de pouvoir lancer chaque sort selon ses couleurs.</p>
+        </a>
         <a class="card" href="hypergeometrique.html">
             <h2>Calculateur hypergéométrique multivarié</h2>
             <p>Calcule la probabilité de tirer des quantités dans plusieurs catégories (terrains, créatures, sorts, etc.) dans une main de n cartes.</p>
@@ -118,7 +118,7 @@
     </div>
 
     <footer>
-        MTGStats — fonctionne hors ligne, aucune donnée envoyée. Code open source sur <a href="https://github.com/Oui6032/" target="_blank" rel="noopener">GitHub</a>.
+        MTGStats — aucune donnée stockée. Code open source sur <a href="https://github.com/Oui6032/" target="_blank" rel="noopener">GitHub</a>.
     </footer>
 </body>
 </html>

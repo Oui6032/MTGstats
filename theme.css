@@ -1,0 +1,39 @@
+/* Styles communs à toutes les pages : en-tête, bouton de thème, mode sombre.
+   analyseur.html a en plus ses propres variables de couleur. */
+:root { --muted: #666; }
+
+.theme-toggle { position: fixed; top: 0.75rem; right: 0.75rem; z-index: 1000; background: #fff; border: 1px solid #d1d5da; color: #333; padding: 0.4rem 0.7rem; border-radius: 6px; cursor: pointer; font-size: 0.9rem; margin: 0; width: auto; }
+.theme-toggle:hover { background: #f0f0f0; }
+.site-header .theme-toggle { position: static; margin-left: auto; }
+
+/* En-tête commun : logo + MTGStats (retour accueil) › titre de la page … bouton de thème */
+.site-header { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: 0 0 1.5rem; padding: 0.5rem 0 0.75rem; border-bottom: 1px solid #e1e4e8; }
+.site-brand { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: bold; font-size: 1.1rem; color: inherit; text-decoration: none; margin: 0; }
+.site-brand img { width: 1.8em; height: 1.8em; object-fit: contain; transition: transform 0.2s; }
+a.site-brand:hover img { transform: scale(1.1); }
+h1.site-brand { font-size: 1.8rem; }
+.site-sep { opacity: 0.4; font-size: 1.3rem; }
+.site-header h1:not(.site-brand) { display: block; margin: 0; font-size: 1.3rem; text-align: left; }
+
+body.dark { --muted: #aaa; background: #121212; color: #e0e0e0; }
+body.dark .theme-toggle { background: #1e1e1e; border-color: #333; color: #e0e0e0; }
+body.dark .theme-toggle:hover { background: #252525; }
+body.dark .site-header { border-color: #333; }
+
+body.dark input[type="text"], body.dark input[type="number"], body.dark input:not([type]),
+body.dark textarea, body.dark select { background: #2a2a2a; color: #e0e0e0; border-color: #444; }
+
+body.dark #result, body.dark .guide-box, body.dark .back-btn, body.dark a.card,
+body.dark .collapsible-section, body.dark .commander-choice { background: #1e1e1e; border-color: #333; color: #e0e0e0; }
+body.dark .back-btn:hover, body.dark .commander-choice label:hover { background: #252525; }
+body.dark a.card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+
+body.dark th { background: #2c2c2c; color: #e0e0e0; }
+body.dark th, body.dark td { border-color: #333; }
+
+body.dark .guide-content, body.dark .tuto-content, body.dark .intro { color: #c8c8c8; }
+body.dark .intro strong { color: #e0e0e0; }
+body.dark a.card p, body.dark footer { color: #999; }
+body.dark .guide-box summary, body.dark .intro a, body.dark footer a,
+body.dark .verification, body.dark .big-number-secondary { color: #58a6ff; }
+body.dark .error { color: #ff6b6b; }

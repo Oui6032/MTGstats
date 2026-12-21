@@ -47,7 +47,7 @@
         .mana-logo-link:hover { transform: scale(1.1); }
         .mana-logo-link img { width: 100%; height: 100%; object-fit: contain; }
 
-        .drop-zone { background: var(--card-bg); border: 2px dashed #ccc; border-radius: 12px; padding: 2rem 1rem; text-align: center; color: #666; margin-bottom: 1rem; cursor: pointer; transition: border-color 0.2s; }
+        .drop-zone { background: var(--card-bg); border: 2px dashed #ccc; border-radius: 12px; padding: 2rem 1rem; text-align: center; color: var(--muted); margin-bottom: 1rem; cursor: pointer; transition: border-color 0.2s; }
         .drop-zone.active { border-color: var(--primary); background: #e6ffe6; }
         .drop-zone input { display: none; }
         .drop-zone p { margin: 0.5rem 0 0; font-size: 0.9rem; }
@@ -62,12 +62,12 @@
         .player-card.missing { border-color: var(--danger); background: #ffeef0; }
         .player-card .row { display: flex; gap: 0.5rem; align-items: center; }
         .player-card input[type="text"] { flex: 1; padding: 0.5rem; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; }
-        .player-card .rank-badge { font-size: 0.8rem; color: #666; background: #f0f0f0; padding: 0.2rem 0.5rem; border-radius: 4px; }
+        .player-card .rank-badge { font-size: 0.8rem; color: var(--muted); background: #f0f0f0; padding: 0.2rem 0.5rem; border-radius: 4px; }
         .player-card .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; }
-        .player-card .stats label { display: flex; flex-direction: column; font-size: 0.75rem; color: #666; }
+        .player-card .stats label { display: flex; flex-direction: column; font-size: 0.75rem; color: var(--muted); }
         .player-card .stats input { padding: 0.4rem; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9rem; width: 100%; }
         .player-card .actions { display: flex; gap: 0.5rem; margin-top: 0.2rem; flex-wrap: wrap; }
-        .btn-action { background: transparent; border: 1px solid var(--border); color: #666; padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.8rem; cursor: pointer; flex: 1; text-align: center; }
+        .btn-action { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.8rem; cursor: pointer; flex: 1; text-align: center; }
         .btn-action.active-me { background: var(--primary); color: white; border-color: var(--primary); }
         .btn-action.active-opp { background: var(--warning); color: white; border-color: var(--warning); }
         .remove-btn { background: none; border: 1px solid var(--border); color: var(--danger); border-radius: 6px; padding: 0.3rem 0.6rem; cursor: pointer; }
@@ -128,7 +128,7 @@
         .solutions-box ul { padding-left: 1.2rem; margin: 0; }
         .winner { font-weight: bold; color: var(--primary); }
         .draw-outcome { font-weight: bold; color: #0366d6; }
-        .info-note { font-size: 0.8rem; color: #666; font-style: italic; margin-top: 0.5rem; }
+        .info-note { font-size: 0.8rem; color: var(--muted); font-style: italic; margin-top: 0.5rem; }
 
         .loader { display: none; text-align: center; padding: 1rem; font-weight: bold; color: #0366d6; }
         .status-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9rem; }
@@ -164,23 +164,28 @@
             font-size: 0.95rem;
             margin-bottom: 0.5rem;
         }
+        /* Mode sombre (le reste est dans theme.css) */
+        body.dark { --bg: #121212; --card-bg: #1e1e1e; --text: #e0e0e0; --border: #333; --selected: #1f3a28; }
+        body.dark .drop-zone { border-color: #444; }
+        body.dark .drop-zone.active, body.dark .btn-outline:hover, body.dark .solutions-box { background: #1f3a28; }
+        body.dark .warning-banner, body.dark .player-card.missing { background: #3a1e22; }
+        body.dark .player-card.is-opponent, body.dark .pairings-box { background: #3a3015; }
+        body.dark .round-banner, body.dark .scenario-box { background: #132a40; }
+        body.dark .round-banner, body.dark .scenario-box h4, body.dark .draw-outcome, body.dark .loader { color: #58a6ff; }
+        body.dark .player-card .rank-badge, body.dark .matrix-table th, body.dark .status-table th,
+        body.dark .matrix-cell:hover, body.dark .search-result:hover { background: #2c2c2c; }
+        body.dark .matrix-self { background: #333; }
+        body.dark .matrix-past { background: #444; }
     </style>
+    <link rel="stylesheet" href="theme.css">
 </head>
-<body>
-    <a class="back-btn" href="index.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
-        </svg>
-        Retour à l'accueil
-    </a>
-
-    <h1>
-        <a class="mana-logo-link" href="index.html" title="Retour à l'accueil">
-            <img src="logo.png" alt="Logo Magic">
-        </a>
-        Calculateur Top 8 (ID)
-    </h1>
+<body class="dark">
+    <script src="theme.js"></script>
+    <header class="site-header">
+        <a class="site-brand" href="index.html" title="Retour à l'accueil"><img src="logo-detoure.png" alt="">MTGStats</a>
+        <span class="site-sep">›</span>
+        <h1>Calculateur Top 8 (ID)</h1>
+    </header>
 
     <details class="collapsible-section">
         <summary>📖 Tuto : comment ça marche ?</summary>
@@ -223,16 +228,16 @@
 
     <details class="collapsible-section" open>
         <summary>Joueurs (classés par rang)</summary>
-        <p style="font-size: 0.85rem; color: #666; margin-top: 0;">Clique sur "Moi" sur ta ligne et sur "Adversaire" sur celle de ton adversaire (ou laisse vide, on le déduira).</p>
+        <p style="font-size: 0.85rem; color: var(--muted); margin-top: 0;">Clique sur "Moi" sur ta ligne et sur "Adversaire" sur celle de ton adversaire (ou laisse vide, on le déduira).</p>
         <div class="player-list" id="playerList">
-            <p style="color: #666; text-align: center;">Aucun joueur pour le moment.</p>
+            <p style="color: var(--muted); text-align: center;">Aucun joueur pour le moment.</p>
         </div>
         <button class="btn btn-outline" onclick="addPlayer()">+ Ajouter un joueur manuellement</button>
     </details>
 
     <details class="collapsible-section">
         <summary>Matrice des affrontements passés</summary>
-        <p style="font-size: 0.85rem; color: #666; margin-top: 0;">Cliquez sur une case pour ajouter/retirer un affrontement passé.</p>
+        <p style="font-size: 0.85rem; color: var(--muted); margin-top: 0;">Cliquez sur une case pour ajouter/retirer un affrontement passé.</p>
         <div id="matrixContainer"></div>
     </details>
 
@@ -251,7 +256,7 @@
     <button class="btn btn-outline" onclick="calculerTous()">Analyser tous les joueurs (qui peut ID ?)</button>
 
     <div id="result">
-        <p style="text-align: center; color: #666;">Remplissez les joueurs et lancez le calcul.</p>
+        <p style="text-align: center; color: var(--muted);">Remplissez les joueurs et lancez le calcul.</p>
     </div>
 
     <div id="debugContainer" style="display:none; margin-top: 2rem;">
@@ -305,7 +310,7 @@
             players.sort((a, b) => (a.rank || 9999) - (b.rank || 9999));
             const container = document.getElementById('playerList');
             if (players.length === 0) {
-                container.innerHTML = '<p style="color: #666; text-align: center;">Aucun joueur pour le moment.</p>';
+                container.innerHTML = '<p style="color: var(--muted); text-align: center;">Aucun joueur pour le moment.</p>';
                 return;
             }
             container.innerHTML = '';
@@ -385,7 +390,7 @@
             const q = input.value.trim().toLowerCase();
             const others = players.filter(p => p.id !== playerId);
             const filtered = q ? others.filter(p => p.nom.toLowerCase().includes(q)) : others;
-            results.innerHTML = filtered.map(p => `<div class="search-result" onclick="addMatchupFromSearch(${playerId}, ${p.id})">${p.nom}</div>`).join('') || '<div style="color:#666; padding:0.4rem;">Aucun résultat</div>';
+            results.innerHTML = filtered.map(p => `<div class="search-result" onclick="addMatchupFromSearch(${playerId}, ${p.id})">${p.nom}</div>`).join('') || '<div style="color: var(--muted); padding:0.4rem;">Aucun résultat</div>';
         }
 
         function addMatchupFromSearch(id1, id2) {
@@ -400,7 +405,7 @@
             const container = document.getElementById('matchupList');
             container.innerHTML = '';
             if (matchups.length === 0) {
-                container.innerHTML = '<p style="color:#666;">Aucun affrontement passé enregistré.</p>';
+                container.innerHTML = '<p style="color: var(--muted);">Aucun affrontement passé enregistré.</p>';
                 return;
             }
             matchups.forEach(m => {
@@ -449,7 +454,7 @@
 
         function renderMatrix() {
             const container = document.getElementById('matrixContainer');
-            if (players.length < 2) { container.innerHTML = '<p style="color:#666;">Ajoutez au moins 2 joueurs.</p>'; return; }
+            if (players.length < 2) { container.innerHTML = '<p style="color: var(--muted);">Ajoutez au moins 2 joueurs.</p>'; return; }
 
             let html = '<table class="matrix-table"><tr><th></th>';
             players.forEach(p => { html += `<th>${p.nom}</th>`; });
@@ -1100,12 +1105,12 @@
                     <button class="outcome-btn ${currentOutcome === 'draw' ? 'active' : ''}" onclick="setOutcome('draw')">Draw (ID)</button>
                     <button class="outcome-btn ${currentOutcome === 'loss' ? 'active' : ''}" onclick="setOutcome('loss')">Défaite</button>
                 </div>
-                <p style="text-align:center; font-size:0.9rem; color:#666;">
+                <p style="text-align:center; font-size:0.9rem; color: var(--muted);">
                     Adversaire : <strong>${opp.nom}</strong>${oppAuto ? ' <em>(déduit par rang adjacent)</em>' : ''}
                 </p>
                 <div class="verdict ${verdictClass}">${verdictText}</div>
                 <p style="text-align:center;">Avec une <strong>${outcomeLabels[currentOutcome]}</strong>, tu passes à <strong>${myPts} points</strong>.</p>
-                <p style="text-align:center; font-size:0.9rem; color:#666;">
+                <p style="text-align:center; font-size:0.9rem; color: var(--muted);">
                     Classement estimé dans le pire cas : <strong>${baseRank}</strong>ème
                 </p>
                 ${buildRankingHTML(res.simB, "1. Classement dans le pire des cas")}
