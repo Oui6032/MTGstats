@@ -202,16 +202,16 @@
                 <li><strong>Dryad Arbor</strong> : comptée comme un terrain engagé le tour où elle arrive (mal d'invocation).</li>
                 <li><strong>« N'importe quelle couleur » sous condition</strong> : Talon Gates of Madara (il faut payer {1}) et Abundant Countryside (réservé aux créatures) comptent pour {C} seulement. Nykthos, Lazotep Quarry et Phyrexian Tower (il faut payer {2} ou sacrifier une créature) comptent aussi pour {C} seulement.</li>
                 <li><strong>Reflecting Pool / Cactus Preserve</strong> : profond = couleurs produites par les autres terrains piochés (jamais C) ; simple = rien (bas) / toutes couleurs de l'identité (haut).</li>
-                <li><strong>Cycleurs LoTR</strong> (Lórien Revealed, Troll of Khazad-dûm, Generous Ent, Oliphaunt, Eagles of the North) : profond = coût <code>{1}</code> payé par un terrain déjà en jeu, terrain cherché dégagé toutes couleurs ; simple = rien (bas) / terrain dégagé gratuit (haut).</li>
-                <li><strong>Tithe</strong> : profond = coût <code>{W}</code> payé par un terrain déjà en jeu, terrain cherché dégagé toutes couleurs ; simple = rien (bas) / terrain dégagé gratuit (haut).</li>
+                <li><strong>Cycleurs LoTR</strong> (Lórien Revealed, Troll of Khazad-dûm, Generous Ent, Oliphaunt, Eagles of the North) : profond = coût <code>{1}</code> payé par un terrain déjà en jeu, puis le terrain cherché (voir Fetchlands) ; simple = rien (bas) / terrain cherché gratuit (haut).</li>
+                <li><strong>Tithe</strong> : profond = coût <code>{W}</code> payé par un terrain déjà en jeu, puis le terrain cherché (une Plains) ; simple = rien (bas) / terrain cherché gratuit (haut). <strong>Land Grant</strong> : une Forest, gratuitement.</li>
                 <li><strong>Mana neigeux ({S})</strong> : terrain neigeux produit sa couleur <strong>ou</strong> {S}.</li>
                 <li><strong>Hybrides ({W/U})</strong> : payable avec l'une ou l'autre couleur.</li>
                 <li><strong>Mana phyrexian ({X/P})</strong> : gratuit.</li>
-                <li><strong>Command Tower, fetchlands, cycleurs, Tithe, Land Grant</strong> : limités à l'identité colorée du deck.</li>
+                <li><strong>Command Tower</strong> : limitée à l'identité colorée du deck.</li>
                 <li><strong>City of Brass, Mana Confluence, Lotus Field et autres terrains « n'importe quelle couleur »</strong> : les 5 couleurs.</li>
                 <li><strong>Sous-types de base</strong> : Island → U, Mountain → R, etc.</li>
                 <li><strong>Urborg, Tomb of Yawgmoth / Yavimaya, Cradle of Growth</strong> : ils produisent eux-mêmes un seul mana ({B} / {G}). Une fois en jeu (posés avant ou ce tour), ils permettent à tous les autres terrains en jeu de produire aussi cette couleur, et les rendent Swamps / Forests (utile pour les checklands et les verges). Un terrain qui arrive engagé ce tour ne produit toujours rien. Détail : une Ancient Tomb ou une bounceland pourrait aussi être engagée pour un seul {B} / {G} au lieu de ses 2 manas habituels ; cette option n'est pas comptée.</li>
-                <li><strong>Fetchlands</strong> : effet bibliothèque ignoré.</li>
+                <li><strong>Fetchlands</strong> (et cycleurs, Tithe, Land Grant) : ils produisent les couleurs des terrains <em>de la liste</em> qu'ils peuvent chercher. Arid Mesa dans un deck sans Mountain ne cherche qu'une Plains ; si la seule Plains est une Tundra, elle donne {W} ou {U}. Le terrain cherché arrive engagé si la cible arrive engagée (Triome), ou si le fetch le dit (Evolving Wilds). Fabled Passage : dégagé avec au moins 3 autres terrains en jeu. Profond et borne basse vérifient qu'une cible est encore dans la bibliothèque : si une couleur n'a qu'une seule cible (une seule Island de base pour Prismatic Vista) et qu'elle est déjà piochée, le fetch ne donne plus cette couleur. Avec 2 cibles ou plus, on suppose qu'il en reste une (mesuré sur 7 decks : aucune différence visible). Non comptés : deux fetchs qui se disputent la dernière cible, l'amincissement de la bibliothèque (moins de 0,02 terrain pioché en moins en moyenne au tour 4), Myriad Landscape et les Panoramas (comptés comme {C}).</li>
                 <li><strong>Réductions de coût / coûts alternatifs</strong> : ignorés.</li>
                 <li><strong>Règle légendaire</strong> : ignorée.</li>
                 <li><strong>Mulligan</strong> : stratégie basique (pas d'optimisation par couleurs).</li>
@@ -687,6 +687,22 @@
             return types;
         }
 
+        // Ce que cherche un fetchland, un cycleur, Tithe ou Land Grant, d'après son texte :
+        //  types : sous-types acceptés (null = n'importe quel terrain) ; basic : terrain de base exigé ;
+        //  pose : 'cible' (arrive comme la cible : dégagée sauf si la cible arrive engagée),
+        //         'engage' (« onto the battlefield tapped »), 'fabled' (engagé, dégagé si on contrôle 4 terrains),
+        //         'main' (mis en main puis posé : arrive comme la cible).
+        function lireRecherche(oracle) {
+            const m = oracle.match(/search your library for (?:a|an|up to one) (basic )?([a-z]+(?:, [a-z]+)*(?:,? or (?:a |an )?[a-z]+)?) card/);
+            if (!m) return null;
+            const mots = m[2].split(/,? or |, /).map(x => x.replace(/^(?:a|an) /, '').trim()).filter(Boolean);
+            const types = mots.includes('land') ? null : mots;
+            let pose = 'cible';
+            if (/put (?:it|them|that card|those cards) into your hand|reveal (?:it|that card|those cards), (?:and )?put/.test(oracle) && !/onto the battlefield/.test(oracle.slice(m.index))) pose = 'main';
+            else if (/onto the battlefield tapped/.test(oracle.slice(m.index))) pose = /untap that land/.test(oracle) ? 'fabled' : 'engage';
+            return { types, basic: !!m[1], pose };
+        }
+
         function detecterProfilTerrain(card, deckColors, nomNormalise) {
             if (!card) return { tap: 'never', conditional: false, colors: ['C'], conditions: null, snow: false, landcyclingCost: null };
             const oracle = (card.oracle_text || '').toLowerCase();
@@ -705,6 +721,7 @@
                     conditions: { isCycler: true, cost: 'W' },
                     snow: false,
                     landcyclingCost: 'W',
+                    recherche: lireRecherche(oracle) || { types: ['plains'], basic: false, pose: 'main' },
                 };
             }
             if (estCycleurLotr(nom)) {
@@ -715,10 +732,11 @@
                     conditions: { isCycler: true, cost: '1' },
                     snow: false,
                     landcyclingCost: '1',
+                    recherche: lireRecherche(oracle),
                 };
             }
             if (nom === 'land grant') {
-                return { tap: 'never', conditional: false, colors: allColors, conditions: { isLandGrant: true }, snow: false, landcyclingCost: null };
+                return { tap: 'never', conditional: false, colors: allColors, conditions: { isLandGrant: true }, snow: false, landcyclingCost: null, recherche: lireRecherche(oracle) || { types: ['forest'], basic: false, pose: 'main' } };
             }
 
             // Couleurs seulement en sacrifiant une créature (Lazotep Quarry, Phyrexian Tower) ou en payant
@@ -773,8 +791,13 @@
             if (nom === 'safewright quest' || nom === 'ranger\'s path') return { tap: 'never', conditional: false, colors: [], conditions: null, snow, landcyclingCost: null };
 
             if (/^(?:\{t\}|when this land enters)[^\n]*search your library for/m.test(oracle)) {
+                // Fetchland : ses couleurs = celles des terrains de la liste qu'il peut chercher (voir resoudreRecherches)
                 const alwaysTap = oracle.includes('enters tapped') || oracle.includes('enters the battlefield tapped');
-                return { tap: alwaysTap ? 'always' : 'never', conditional: false, colors: allColors, conditions: null, snow, landcyclingCost: null };
+                const recherche = lireRecherche(oracle) || { types: null, basic: false, pose: 'cible' };
+                if (alwaysTap || recherche.pose === 'engage') return { tap: 'always', conditional: false, colors: allColors, conditions: null, snow, landcyclingCost: null, recherche };
+                // Fabled Passage : le terrain cherché est dégagé si on contrôle alors 4 terrains (3 autres avant lui)
+                if (recherche.pose === 'fabled') return { tap: 'maybe', conditional: false, colors: allColors, conditions: { needTypes: [], needLandCount: null, needLandMin: 3 }, snow, landcyclingCost: null, recherche };
+                return { tap: 'never', conditional: false, colors: allColors, conditions: null, snow, landcyclingCost: null, recherche };
             }
             // Command Tower & co. (« commander's color identity ») restent limités à l'identité ; les autres « any color » donnent les 5 couleurs.
             if (produced.length >= 5) {
@@ -927,8 +950,17 @@
                     nom: t.nom, qty: t.qty,
                     isMDFC: !!t.isMDFC, isCycleur: !!t.isCycleur, isTithe: !!t.isTithe, isLandGrant: !!t.isLandGrant,
                     ...profil,
+                    colors: [...profil.colors],
                     _orig: profil,
                 };
+            });
+            // Fetchlands, cycleurs, Tithe, Land Grant : seulement les couleurs des terrains de la liste qu'ils peuvent chercher
+            profils.forEach(p => {
+                if (!p.recherche) return;
+                const cibles = ciblesRecherche(p, profils);
+                const cols = ['W','U','B','R','G','C'].filter(c => cibles.tous[c] > 0);
+                p.colors = cols.slice();
+                p._orig.colors = cols.slice();
             });
 
             landProfiles = {
@@ -982,6 +1014,12 @@
                 if (p.isCycleur && !p.isTithe) label += ' <span style="color:#6a3d9a;">(cycleur)</span>';
                 if (p.isTithe) label += ' <span style="color:#2ea44f;">(Tithe)</span>';
                 if (p.isLandGrant) label += ' <span style="color:#2ea44f;">(Land Grant)</span>';
+                if (p.recherche) {
+                    const r = p.recherche;
+                    const quoi = (r.basic ? 'terrain de base ' : '') + (r.types ? r.types.map(t => t[0].toUpperCase() + t.slice(1)).join(' / ') : (r.basic ? '' : 'terrain'));
+                    const nb = ciblesRecherche(p, landProfiles.terrains).n;
+                    label += ` <span style="color:#6a3d9a;" title="Couleurs = celles des terrains de la liste qu'il peut chercher">(cherche : ${quoi.trim()} · ${nb} cible${nb > 1 ? 's' : ''})</span>`;
+                }
                 if (p.donne) label += ` <span style="color:#b26b00;">(donne {${p.donne}} à tous les terrains)</span>`;
                 if (p.mana && p.mana.length >= 2) label += ` <span style="color:#b26b00;" title="Produit ${p.mana.map(c => '{' + c + '}').join('')} d'un coup">(${p.bounce ? 'bounceland' : 'sol land'}, 2 manas)</span>`;
                 html += `<td>${label}</td>`;
@@ -1414,6 +1452,56 @@
                 // Verges : « activez seulement si vous contrôlez une Île ou une Montagne »
                 Object.values(p.conditions?.condColors || {}).forEach(cc => (cc.need || []).forEach(t => typesRecherches.add(t)));
             });
+            // Fetchs / cycleurs : cibles restant dans la liste, réduites aux couleurs utiles pour ce coût
+            const resumeRecherche = p => {
+                const c = ciblesRecherche(p, landProfiles.terrains);
+                const garde = x => (x === 'S' ? utiles.has('S') : utiles.has(x) && p.colors.includes(x));
+                const filtre = o => Object.fromEntries(Object.entries(o).filter(([x]) => garde(x)).sort());
+                return { tous: filtre(c.tous), deg: filtre(c.deg), n: c.n, nDeg: c.nDeg, ids: c.ids };
+            };
+            const estCycleurOuGrant = p => p.isCycleur || p.isTithe || p.isLandGrant || p.conditions?.isCycler || p.conditions?.isLandGrant;
+            // Fetchs dont une couleur utile n'a que 1 à 3 cibles (sous SEUIL_CIBLES) : leurs cibles sont marquées
+            // (ciblePour) pour savoir, main par main, s'il en reste une dans la bibliothèque.
+            // Clé du groupe de chaque fetch, et cibles « rares » qu'il faut suivre.
+            const infoRech = new Map();
+            if (mode !== 'optimiste') landProfiles.terrains.forEach(p => {
+                if (p.qty <= 0 || !p.recherche || (mode === 'pessimiste' && estCycleurOuGrant(p))) return;
+                const rc = resumeRecherche(p);
+                const tap = mode === 'pessimiste' ? (p.tap === 'never' ? 'never' : 'always') : p.tap;
+                const cond = mode === 'pessimiste' ? null : p.conditions;
+                const cyc = mode === 'profond' && estCycleurOuGrant(p);
+                // (fetchs aux mêmes cibles dans ce deck regroupés : Flooded Strand et Misty Rainforest dans un deck sans Plains ni Forest)
+                const cle = 'rech|' + JSON.stringify([rc, tap, cond, cyc ? [p.isCycleur, p.isTithe, p.isLandGrant] : 0]);
+                const rare = n => n > 0 && n < SEUIL_CIBLES;
+                const raresC = new Set([...Object.entries(rc.tous), ...Object.entries(rc.deg)].filter(([, n]) => rare(n)).map(([x]) => x));
+                const tousRares = rare(rc.n) || rare(rc.nDeg);
+                // Certaines couleurs seulement par des cibles qui arrivent engagées (Triome) : couleurs différentes ce tour
+                const partage = p.tap === 'never' && rc.nDeg > 0 && Object.keys(rc.tous).some(c => !rc.deg[c]);
+                // Sinon, ce fetch se comporte comme un terrain ordinaire (regroupé avec les autres : bien plus rapide)
+                if (!tousRares && raresC.size === 0 && !partage) return;
+                const { ids, ...rcSansIds } = rc;
+                infoRech.set(p, { rc: { ...rcSansIds, cle }, tap, cond, cyc, cle, raresC, tousRares, ids });
+            });
+            // Fetch / cycleur dont les cibles ne peuvent pas manquer : terrain ordinaire avec les couleurs de ses
+            // cibles, engagé si aucune cible n'arrive dégagée
+            const versTerrainSimple = p => {
+                const c = ciblesRecherche(p, landProfiles.terrains);
+                const colors = Object.keys(c.tous).filter(x => x !== 'S' && p.colors.includes(x));
+                return { ...p, colors, snow: !!c.tous.S, tap: p.tap === 'never' && c.nDeg === 0 ? 'always' : p.tap, recherche: null };
+            };
+            const infosRares = [...infoRech.entries()].filter(([, f]) => f.tousRares || f.raresC.size > 0);
+            const ciblePourDe = q => {
+                if (q.recherche || q.isMDFC || q.isCycleur || q.isLandGrant || !infosRares.length) return [];
+                const cols = new Set(q.colors.filter(x => utiles.has(x)));
+                if (q.snow && utiles.has('S')) cols.add('S');
+                const res = new Set();
+                const iq = landProfiles.terrains.indexOf(q);
+                for (const [, info] of infosRares) {
+                    if (!info.ids.includes(iq)) continue;
+                    if (info.tousRares || [...cols].some(c => info.raresC.has(c))) res.add(info.cle);
+                }
+                return [...res].sort();
+            };
             const projeter = colors => {
                 const c = colors.filter(x => utiles.has(x));
                 return c.length > 0 ? c.sort() : (colors.length > 0 ? ['O'] : []);
@@ -1422,6 +1510,7 @@
             const profils = {};
             landProfiles.terrains.forEach(p => {
                 if (p.qty <= 0) return;
+                if (p.recherche && !infoRech.has(p)) p = versTerrainSimple(p);
                 const snow = !!p.snow && utiles.has('S');
                 let k, prof;
                 if (p.donne) {
@@ -1438,6 +1527,15 @@
                     const city = mode !== 'optimiste' && !!p.city;
                     k = 'multi|' + JSON.stringify([mana, p.tap, !!p.bounce, solCond, city]);
                     prof = { colors: [...new Set(mana)], mana, bounce: !!p.bounce, solCond, city, tap: p.tap, conditional: false, conditions: null, snow: false, isCycleur: false, isTithe: false, isLandGrant: false, landTypes: [] };
+                } else if (p.recherche) {
+                    // Fetch / cycleur aux cibles rares (borne basse et profond) : couleurs des cibles restant
+                    // dans la bibliothèque, main par main (voir probaCouleursPourK et verifierCouleurs)
+                    const { rc, tap, cond, cyc, cle } = infoRech.get(p);
+                    const colsUtiles = Object.keys(rc.tous).filter(x => x !== 'S');
+                    const colors = colsUtiles.length > 0 ? colsUtiles.sort() : (rc.n > 0 ? ['O'] : []);
+                    k = cle;
+                    prof = { colors, tap, conditional: false, conditions: cond, snow: !!rc.tous.S, recherche: rc,
+                        isCycleur: cyc && p.isCycleur, isTithe: cyc && p.isTithe, isLandGrant: cyc && p.isLandGrant, landTypes: [] };
                 } else if (mode === 'optimiste') {
                     // Simplifié = borne haute : seuls les terrains « always » arrivent engagés ;
                     // maybe, cycleurs, Tithe, Land Grant sont supposés dégagés, conditions remplies.
@@ -1472,6 +1570,16 @@
                         const colors = projeter(p.colors);
                         k = colors.join('') + '|' + p.tap + '|' + (snow ? 1 : 0) + '|' + landTypes.join(',');
                         prof = { colors, tap: p.tap, conditional: false, conditions: null, snow, isCycleur: false, isTithe: false, isLandGrant: false, landTypes };
+                    }
+                }
+                // Cible « rare » d'un fetch : groupe à part, avec les couleurs qu'elle retire à ce fetch si elle est piochée
+                if (mode !== 'optimiste') {
+                    const cp = ciblePourDe(p);
+                    if (cp.length) {
+                        const colsCible = [...new Set(p.colors.filter(x => utiles.has(x)))].sort();
+                        if (p.snow && utiles.has('S')) colsCible.push('S');
+                        k += '|cible:' + JSON.stringify([cp, colsCible, p.tap === 'never']);
+                        prof = { ...prof, ciblePour: cp, colsCible, cibleDegagee: p.tap === 'never' };
                     }
                 }
                 if (!profils[k]) profils[k] = { ...prof, count: 0 };
@@ -1588,7 +1696,7 @@
 
         // partage (facultatif) : résultats partiels communs à tous les k d'un même calcul (voir payeReste)
         function probaCouleursPourK(profileList, k, jouables, neededList, turn, mode, partage) {
-            const profKey = profileList.map(p => `${p.colors.slice().sort().join('')}|${p.tap}|${p.conditional ? 1 : 0}|${p.snow ? 1 : 0}|${p.isCycleur ? 1 : 0}|${p.isTithe ? 1 : 0}|${p.isLandGrant ? 1 : 0}|${JSON.stringify(p.conditions || null)}|${(p.landTypes || []).join(',')}|${(p.mana || []).join('')}|${p.bounce ? 1 : 0}|${p.solCond || ''}|${p.city ? 1 : 0}|${p.donne || ''}|${p.count}`).join(';');
+            const profKey = profileList.map(p => `${p.colors.slice().sort().join('')}|${p.tap}|${p.conditional ? 1 : 0}|${p.snow ? 1 : 0}|${p.isCycleur ? 1 : 0}|${p.isTithe ? 1 : 0}|${p.isLandGrant ? 1 : 0}|${JSON.stringify(p.conditions || null)}|${(p.landTypes || []).join(',')}|${(p.mana || []).join('')}|${p.bounce ? 1 : 0}|${p.solCond || ''}|${p.city ? 1 : 0}|${p.donne || ''}|${p.count}|${p.recherche ? JSON.stringify(p.recherche) : ''}|${p.ciblePour ? JSON.stringify([p.ciblePour, p.colsCible, p.cibleDegagee]) : ''}`).join(';');
             const neededKey = neededList.map(n => ['W','U','B','R','G','C','S','generic'].map(c => n[c]).join(',')).join('/');
             const key = `${profKey}__${k}__${jouables}__${neededKey}__${turn}__${mode}`;
             if (cacheProbaCouleurs.has(key)) return cacheProbaCouleurs.get(key);
@@ -1604,14 +1712,40 @@
             const groupes = groupesSimplifies(profileList);
             const besoins = neededList.map(preparerBesoins);
             const maxAvant = Math.min(k, Math.max(0, turn - 1));
-            const exact = tirage => besoins.some(b => peutPayerSimplifie(groupes, tirage, b, maxAvant, k));
+
+            // Fetchs (pas les cycleurs) : couleurs des cibles restant dans la bibliothèque pour CETTE main.
+            // Renvoie les groupes à utiliser (ceux de base si rien ne manque) ; partage = le terrain cherché
+            // n'a pas les mêmes couleurs posé avant ou ce tour (vérification détaillée en profond).
+            const idxRech = [];
+            profileList.forEach((p, i) => { if (p.recherche && !p.isCycleur && !p.isTithe && !p.isLandGrant) idxRech.push(i); });
+            const idxCibles = [];
+            profileList.forEach((p, i) => { if (p.ciblePour) idxCibles.push(i); });
+            const groupesMain = tirage => {
+                let g = groupes, partage = false;
+                for (const i of idxRech) {
+                    if (!tirage[i]) continue;
+                    const d = dispoRechercheMain(profileList[i], tirage, profileList, idxCibles);
+                    if (d.avant === groupes[i].mask && (d.ceTour === d.avant) === groupes[i].degage) continue;
+                    if (g === groupes) g = groupes.slice();
+                    const p = profileList[i];
+                    if (p.tap !== 'never') g[i] = { mask: d.avant, degage: false };
+                    else if (d.ceTour === d.avant) g[i] = { mask: d.avant, degage: true };
+                    else if (!d.ceTour) g[i] = { mask: d.avant, degage: false };
+                    else { g[i] = { mask: d.ceTour, degage: true }; partage = true; }
+                }
+                return { g, partage };
+            };
+            const exact = tirage => {
+                const g = idxRech.length ? groupesMain(tirage).g : groupes;
+                return besoins.some(b => peutPayerSimplifie(g, tirage, b, maxAvant, k));
+            };
             let estPayable;
             const special = profileList.map(p => p.tap === 'maybe' || !!p.conditions || p.conditional || p.isCycleur || p.isTithe || p.isLandGrant);
             if (mode !== 'profond') {
                 estPayable = exact;
             } else {
                 estPayable = tirage => {
-                    if (!tirage.some((x, i) => x > 0 && special[i])) return exact(tirage);
+                    if (!tirage.some((x, i) => x > 0 && special[i]) && !(idxRech.length && groupesMain(tirage).partage)) return exact(tirage);
                     return neededList.some(n => verifierCouleurs(tirage, profileList, jouables, n, turn));
                 };
             }
@@ -1620,6 +1754,10 @@
             const inutile = p => p.isCycleur || p.isTithe || p.isLandGrant || p.conditions?.isCycler || p.conditions?.isLandGrant;
             const gBas = profileList.map(p => {
                 let cols;
+                if (p.recherche && !inutile(p)) {
+                    const g = masqueRecherche(p, k);
+                    return { mask: g.mask, degage: g.degage, recoit: true };
+                }
                 if (inutile(p) || p.conditions?.isReflectingPool || p.bounce || p.solCond) cols = [];
                 else if (p.conditions?.isFilterLand) cols = p.conditions.baseC ? ['C'] : [];
                 else if (p.conditional && p.conditions?.baseColors) cols = p.conditions.baseColors;
@@ -1658,7 +1796,8 @@
                     if (!groupesAjout.has(bits)) groupesAjout.set(bits, groupes.map(g => ({ mask: g.mask | bits, degage: g.degage })));
                     const bes = preparerBesoins(needed);
                     let r;
-                    if (mode === 'profond' && tirageR.some((x, i) => x > 0 && special[i])) {
+                    const gm = idxRech.length ? groupesMain(tirageR) : null;
+                    if (mode === 'profond' && (tirageR.some((x, i) => x > 0 && special[i]) || (gm && gm.partage))) {
                         // Tests rapides (bornes) avant la vérification détaillée
                         if (!bornesAjout.has(bits)) bornesAjout.set(bits, {
                             bas: gBas.map(g => ({ mask: g.recoit ? g.mask | bits : g.mask, degage: g.degage })),
@@ -1669,7 +1808,10 @@
                         if (peutPayerSimplifie(bo.bas, tirageR, bes, mA, kR, sansCeTour)) r = true;
                         else if (!peutPayerSimplifie(bo.haut, tirageR, bes, mA, kR, sansCeTour)) r = false;
                         else r = verifierCouleurs(tirageR, profileList, jouables, needed, turn, B, sansCeTour, enJeuEnPlus, bits, typesAjout);
-                    } else r = peutPayerSimplifie(groupesAjout.get(bits), tirageR, bes, Math.min(kR, B), kR, sansCeTour);
+                    } else {
+                        const gA = gm && gm.g !== groupes ? gm.g.map(g => ({ mask: g.mask | bits, degage: g.degage })) : groupesAjout.get(bits);
+                        r = peutPayerSimplifie(gA, tirageR, bes, Math.min(kR, B), kR, sansCeTour);
+                    }
                     sous.set(c2, r);
                     return r;
                 };
@@ -1719,24 +1861,40 @@
 
             // Énumération des mains : coefficients binomiaux précalculés, poids calculé au fur et à mesure,
             // et on coupe les branches où les groupes restants n'ont plus assez de terrains.
+            // Raccourci exact : dès que les terrains déjà choisis paient le coût avec les hypothèses de la borne
+            // basse (tout au pire), toute main qui les contient est payable (ajouter des terrains n'enlève rien
+            // à ce test). On ajoute alors d'un coup le poids de toutes ces mains : C(terrains restants, places restantes)
+            // (Vandermonde). Les groupes qui produisent sûrement sont énumérés en premier pour couper tôt.
             const nG = profileList.length;
-            const tableC = profileList.map(p => Array.from({ length: p.count + 1 }, (_, x) => combinaison(p.count, x)));
+            const ordre = profileList.map((_, i) => i).sort((a, b) =>
+                (!!gBas[b].mask - !!gBas[a].mask) || (gBas[b].degage - gBas[a].degage) || (profileList[b].count - profileList[a].count));
+            const tableC = ordre.map(i => Array.from({ length: profileList[i].count + 1 }, (_, x) => combinaison(profileList[i].count, x)));
             const resteApres = new Array(nG + 1).fill(0);
-            for (let i = nG - 1; i >= 0; i--) resteApres[i] = resteApres[i + 1] + profileList[i].count;
+            for (let j = nG - 1; j >= 0; j--) resteApres[j] = resteApres[j + 1] + profileList[ordre[j]].count;
+            const totalMin = Math.min(...besoins.map(b => b.total));
             let probaOk = 0;
-            const current = [];
-            function rec(index, restant, numer) {
-                if (index === nG) {
+            const current = new Array(nG).fill(0);
+            function rec(pos, restant, numer) {
+                if (pos === nG) {
                     if (estPayable(current)) probaOk += numer / denom;
                     return;
                 }
-                const maxIci = Math.min(profileList[index].count, restant);
-                const minIci = Math.max(0, restant - resteApres[index + 1]);
-                for (let x = minIci; x <= maxIci; x++) {
-                    current.push(x);
-                    rec(index + 1, restant - x, numer * tableC[index][x]);
-                    current.pop();
+                const dejaPris = k - restant;
+                if (pos > 0 && restant > 0 && dejaPris >= totalMin) {
+                    const mA = Math.min(dejaPris, Math.max(0, turn - 1));
+                    if (besoins.some(b => peutPayerSimplifie(gBas, current, b, mA, dejaPris))) {
+                        probaOk += numer * combinaison(resteApres[pos], restant) / denom;
+                        return;
+                    }
                 }
+                const i = ordre[pos];
+                const maxIci = Math.min(profileList[i].count, restant);
+                const minIci = Math.max(0, restant - resteApres[pos + 1]);
+                for (let x = minIci; x <= maxIci; x++) {
+                    current[i] = x;
+                    rec(pos + 1, restant - x, numer * tableC[pos][x]);
+                }
+                current[i] = 0;
             }
             rec(0, k, 1);
             cacheProbaCouleurs.set(key, probaOk);
@@ -1751,6 +1909,88 @@
         //  - on choisit les terrains posés de façon optimale (hypothèse optimiste du mode simplifié).
         // La payabilité est testée exactement par le théorème de Hall (≤ 7 couleurs → ≤ 128 sous-ensembles).
         const BIT_COULEUR = { W: 1, U: 2, B: 4, R: 8, G: 16, C: 32, S: 64, O: 128 };
+
+        // Terrains de la liste qu'un fetch / cycleur peut chercher (pas les autres fetchs, pas les MDFC :
+        // dans la bibliothèque, ce ne sont pas des cartes de terrain).
+        // tous[c] / deg[c] : nombre de cibles qui produisent c (S = neigeux) / qui produisent c et arrivent dégagées.
+        function estCibleDe(r, landTypes) {
+            if (r.basic && !landTypes.includes('basic')) return false;
+            return !r.types || r.types.some(t => landTypes.includes(t));
+        }
+        function ciblesRecherche(p, terrains) {
+            const r = p.recherche;
+            const res = { tous: {}, deg: {}, n: 0, nDeg: 0, ids: [] };
+            for (let i = 0; i < terrains.length; i++) {
+                const q = terrains[i];
+                if (q === p || q.qty <= 0 || q.isMDFC || q.recherche || q.isCycleur || q.isLandGrant) continue;
+                if (!estCibleDe(r, q.landTypes || [])) continue;
+                res.ids.push(i);
+                const degage = q.tap === 'never';
+                res.n += q.qty;
+                if (degage) res.nDeg += q.qty;
+                const cols = new Set(q.colors);
+                if (q.snow) cols.add('S');
+                cols.forEach(c => {
+                    res.tous[c] = (res.tous[c] || 0) + q.qty;
+                    if (degage) res.deg[c] = (res.deg[c] || 0) + q.qty;
+                });
+            }
+            return res;
+        }
+
+        // Une couleur que produisent au moins SEUIL_CIBLES cibles est supposée toujours disponible ; en dessous
+        // (une seule cible), on vérifie main par main qu'elle est encore dans la bibliothèque.
+        // Mesuré sur 7 decks réels : suivre aussi les couleurs à 2 ou 3 cibles ne change aucun résultat
+        // (écart < 0,01 point) mais rend le calcul 3 à 10 fois plus lent.
+        const SEUIL_CIBLES = 2;
+
+        // Fetch / cycleur t dans une main (tirage[j] terrains du profil j) : couleurs des cibles restant dans la
+        // bibliothèque. Seules les cibles « rares » sont marquées (ciblePour) ; une couleur ou un total d'au moins
+        // SEUIL_CIBLES cibles est supposé toujours disponible. avant : n'importe quelle cible ; ceTour : une cible
+        // qui arrive dégagée. Masques de bits (O = une cible quelconque, pour le générique).
+        // (Deux fetchs piochés pourraient se disputer la dernière cible d'une couleur : non compté.)
+        function dispoRechercheMain(t, tirage, profileList, idxCibles) {
+            const r = t.recherche;
+            const pris = { tous: {}, deg: {}, n: 0, nDeg: 0 };
+            for (const j of idxCibles) {
+                const x = tirage[j], u = profileList[j];
+                if (!x || !u.ciblePour.includes(r.cle)) continue;
+                pris.n += x;
+                if (u.cibleDegagee) pris.nDeg += x;
+                for (const c of u.colsCible) {
+                    pris.tous[c] = (pris.tous[c] || 0) + x;
+                    if (u.cibleDegagee) pris.deg[c] = (pris.deg[c] || 0) + x;
+                }
+            }
+            const reste = (compte, prisC, total, prisN) => {
+                let m = 0;
+                for (const c in compte) if ((compte[c] >= SEUIL_CIBLES || compte[c] - (prisC[c] || 0) >= 1) && BIT_COULEUR[c]) m |= BIT_COULEUR[c];
+                if (!m && (total >= SEUIL_CIBLES || total - prisN >= 1)) m = BIT_COULEUR.O;
+                return m;
+            };
+            return { avant: reste(r.tous, pris.tous, r.n, pris.n), ceTour: reste(r.deg, pris.deg, r.nDeg, pris.nDeg) };
+        }
+
+        // Fetch / cycleur avec k terrains piochés : couleurs SÛRES (borne basse). Une couleur est sûre si
+        // au moins k cibles la produisent (les k-1 autres terrains piochés ne peuvent pas toutes les avoir prises)
+        // ou au moins SEUIL_CIBLES.
+        // Renvoie { mask, degage } : couleurs disponibles et terrain cherché dégagé ce tour.
+        function masqueRecherche(p, k) {
+            const r = p.recherche;
+            const seuil = Math.min(k, SEUIL_CIBLES);
+            const bits = (compte, total) => {
+                let m = 0;
+                for (const c in compte) if (compte[c] >= seuil && BIT_COULEUR[c]) m |= BIT_COULEUR[c];
+                if (!m && total >= seuil) m = BIT_COULEUR.O;
+                return m;
+            };
+            const tousM = bits(r.tous, r.n);
+            if (p.tap !== 'never') return { mask: tousM, degage: false };
+            const degM = bits(r.deg, r.nDeg);
+            if (degM === tousM) return { mask: degM, degage: true };
+            if (!degM) return { mask: tousM, degage: false };
+            return { mask: degM, degage: true };
+        }
 
         function groupesSimplifies(profileList) {
             return profileList.map(p => {
@@ -1844,6 +2084,21 @@
             terrains.forEach(t => { if (!estDependant(t)) t.colors.forEach(c => { nbParCouleur[c] = (nbParCouleur[c] || 0) + 1; }); });
             const estCycleur = t => !!(t.isCycleur || t.isTithe || t.conditions?.isCycler);
 
+            // Fetchs / cycleurs : couleurs des cibles qui restent dans la bibliothèque (celles piochées n'y sont plus).
+            // avant : n'importe quelle cible ; ceTour : une cible qui arrive dégagée.
+            // (Deux fetchs piochés pourraient se disputer la dernière cible d'une couleur : non compté.)
+            const dispoRecherche = new Map();
+            let idxCiblesV = null;
+            function masqueRechercheMain(t, ceTour) {
+                if (!dispoRecherche.has(t)) {
+                    if (!idxCiblesV) { idxCiblesV = []; profileList.forEach((p, j) => { if (p.ciblePour) idxCiblesV.push(j); }); }
+                    dispoRecherche.set(t, dispoRechercheMain(t, tirage, profileList, idxCiblesV));
+                }
+                const d = dispoRecherche.get(t);
+                // Fabled Passage : dégagé par sa condition (4 terrains), quelle que soit la cible
+                return ceTour && t.tap === 'never' ? d.ceTour : d.avant;
+            }
+
             // Couleurs d'un terrain une fois en jeu (hypothèse : les autres terrains piochés utiles sont en jeu)
             // ceTour : le terrain est posé ce tour (Dark Fortress produit alors ses couleurs)
             function couleursEnJeu(t, ceTour) {
@@ -1880,6 +2135,7 @@
             // Cycleur posé avant : il a fallu le cycler un tour précédent avec un terrain déjà en jeu.
             const masqueAvant = terrains.map(t => {
                 if (estCycleur(t) && A < 2) return 0;
+                if (t.recherche) { const mr = masqueRechercheMain(t, false); return mr ? mr | bitsAjout : 0; }
                 return avecSnow(t, masque(couleursEnJeu(t))) | bitsAjout;
             });
 
@@ -1929,8 +2185,8 @@
                     if (cd.needTurnMax) condOk = condOk && turn <= cd.needTurnMax;
                     if (!condOk) continue;
                 }
-                cols = couleursEnJeu(t, true);
-                const m = avecSnow(t, masque(cols)) | bitsAjout;
+                const mr = t.recherche ? masqueRechercheMain(t, true) : 0;
+                const m = t.recherche ? (mr ? mr | bitsAjout : 0) : avecSnow(t, masque(couleursEnJeu(t, true))) | bitsAjout;
                 if (!m) continue;
 
                 // Cycleur / Tithe posé ce tour : son coût ({1} ou {W}) est payé par un terrain d'avant

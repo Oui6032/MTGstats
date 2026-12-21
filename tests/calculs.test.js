@@ -11,12 +11,13 @@ function extract(name) {
     if (src[p] === '{') d++; else if (src[p] === '}') { d--; if (d === 0) return src.slice(i, p + 1); }
   }
 }
-const noms = ['combinaison','genererVariantesCout','calculerProbabiliteCout','distributionTerrainsAuTour','distributionTerrainsAuTourBrute','probaCouleursPourK','groupesSimplifies','preparerBesoins','hallOk','peutPayerSimplifie','verifierCouleurs','payableAvecMulti','cleBesoins'];
+const noms = ['combinaison','genererVariantesCout','calculerProbabiliteCout','distributionTerrainsAuTour','distributionTerrainsAuTourBrute','probaCouleursPourK','groupesSimplifies','preparerBesoins','hallOk','peutPayerSimplifie','verifierCouleurs','payableAvecMulti','cleBesoins','dispoRechercheMain','masqueRecherche','ciblesRecherche','estCibleDe'];
 const bit = src.match(/const BIT_COULEUR = \{[^}]*\};/)[0];
 const ctx = new Function(`
   let landProfiles=null, deckStats=null, calculMode='simplifie', mulliganVersion=0;
   let cacheProbaCouleurs=new Map(), cacheCalculProba=new Map(), cacheDistMulligan=new Map(), cacheDistBrute=new Map();
   ${bit}
+  ${src.match(/const SEUIL_CIBLES = \d+;/)[0]}
   ${noms.map(extract).join('\n')}
   return { calculerProbabiliteCout, peutPayerSimplifie, groupesSimplifies, preparerBesoins, payableAvecMulti, verifierCouleurs,
     setDeck(lp, N){ landProfiles=lp; deckStats={ totalCartes:N, mulliganData:null };
@@ -314,5 +315,131 @@ for (const [card, attendu] of cartes) {
 }
 console.log(`Lecture des cartes : ${cartes.length - detKo}/${cartes.length} OK`);
 diff += detKo;
+
+// ---------- 7. fetchlands, cycleurs : ce qu'ils cherchent, cibles restant dans la bibliothèque ----------
+const det2 = new Function(`${src.match(/const CYCLEURS_LOTR = \[[\s\S]*?\];/)[0]}
+  ${['normaliserNom','estCycleurLotr','extractNeedTypes','lireRecherche','detecterProfilTerrain'].map(extract).join('\n')}
+  return { detecterProfilTerrain, normaliserNom };`)();
+const fetchs = [
+  [{"name":"Arid Mesa","type_line":"Land","oracle_text":"{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Plains card, put it onto the battlefield, then shuffle.","produced_mana":[]}, { tap: 'never', recherche: { types: ['mountain','plains'], basic: false, pose: 'cible' } }],
+  [{"name":"Prismatic Vista","type_line":"Land","oracle_text":"{T}, Pay 1 life, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield, then shuffle.","produced_mana":[]}, { tap: 'never', recherche: { types: null, basic: true, pose: 'cible' } }],
+  [{"name":"Evolving Wilds","type_line":"Land","oracle_text":"{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.","produced_mana":[]}, { tap: 'always', recherche: { types: null, basic: true, pose: 'engage' } }],
+  [{"name":"Fabled Passage","type_line":"Land","oracle_text":"{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land.","produced_mana":[]}, { tap: 'maybe', needLandMin: 3, recherche: { types: null, basic: true, pose: 'fabled' } }],
+  [{"name":"Flood Plain","type_line":"Land","oracle_text":"This land enters tapped.\n{T}, Sacrifice this land: Search your library for a basic Plains or Island card, put it onto the battlefield, then shuffle.","produced_mana":[]}, { tap: 'always', recherche: { types: ['plains','island'], basic: true, pose: 'cible' } }],
+  [{"name":"Lórien Revealed","type_line":"Sorcery","oracle_text":"Draw three cards.\nIslandcycling {1} ({1}, Discard this card: Search your library for an Island card, reveal it, put it into your hand, then shuffle.)","produced_mana":[]}, { recherche: { types: ['island'], basic: false, pose: 'main' } }],
+  [{"name":"Tithe","type_line":"Instant","oracle_text":"Search your library for a Plains card. If target opponent controls more lands than you, you may search your library for an additional Plains card. Reveal those cards, put them into your hand, then shuffle.","produced_mana":[]}, { recherche: { types: ['plains'], basic: false, pose: 'main' } }],
+  [{"name":"Land Grant","type_line":"Sorcery","oracle_text":"If you have no land cards in hand, you may reveal your hand rather than pay this spell's mana cost.\nSearch your library for a Forest card, reveal that card, and put it into your hand. Then shuffle.","produced_mana":[]}, { recherche: { types: ['forest'], basic: false, pose: 'main' } }],
+];
+let fetchKo = 0;
+for (const [card, attendu] of fetchs) {
+  const p = det2.detecterProfilTerrain(card, ['W','U','B','R'], det2.normaliserNom(card.name));
+  const vu = { tap: p.tap, recherche: p.recherche, ...(p.conditions || {}) };
+  const ko = Object.entries(attendu).filter(([k, v]) => JSON.stringify(vu[k]) !== JSON.stringify(v));
+  if (ko.length) fetchKo++;
+  console.log(`${ko.length ? '  KO ' : '  ok '} ${card.name}${ko.length ? ' → ' + ko.map(([k, v]) => `${k} attendu ${JSON.stringify(v)}, lu ${JSON.stringify(vu[k])}`).join(' ; ') : ''}`);
+}
+console.log(`Lecture des fetchs : ${fetchs.length - fetchKo}/${fetchs.length} OK`);
+diff += fetchKo;
+
+// Petit deck (14 cartes, toutes différentes) : profond comparé à une force brute sur toutes les mains.
+// Flooded Strand (Plains ou Island) : U dégagé seulement par l'Island de base (Tundra engagée) ;
+// Prismatic Vista (terrain de base) : une seule Island. Une couleur à au moins SEUIL_CIBLES cibles est
+// supposée toujours disponible (même règle dans la force brute) ; deux fetchs ne se disputent pas une cible.
+const SEUIL = +src.match(/const SEUIL_CIBLES = (\d+);/)[1];
+const fdeck = [
+  L('Island', 1, ['U'], 'never', { landTypes: ['island','basic'] }),
+  L('Plains A', 1, ['W'], 'never', { landTypes: ['plains','basic'] }),
+  L('Plains B', 1, ['W'], 'never', { landTypes: ['plains','basic'] }),
+  L('Tundra engagée', 1, ['W','U'], 'always', { landTypes: ['plains','island'] }),
+  L('Wastes-like', 1, ['C']),
+  L('Flooded Strand', 1, ['W','U'], 'never', { recherche: { types: ['plains','island'], basic: false, pose: 'cible' } }),
+  L('Prismatic Vista', 1, ['W','U'], 'never', { recherche: { types: null, basic: true, pose: 'cible' } }),
+  L('Fabled Passage', 1, ['W','U'], 'maybe', { conditions: { needTypes: [], needLandCount: null, needLandMin: 3 }, recherche: { types: null, basic: true, pose: 'fabled' } }),
+];
+const FN = 15;
+const estCible = (r, q) => (!r.basic || q.landTypes.includes('basic')) && (!r.types || r.types.some(t => q.landTypes.includes(t)));
+function sources(main, T) {
+  // couleurs (avant ce tour / posé ce tour) de chaque terrain de la main
+  return main.map(t => {
+    if (!t.recherche) return { avant: t.colors, ceTour: t.tap === 'never' ? t.colors : [], cond: null };
+    const cibles = fdeck.filter(q => !q.recherche && estCible(t.recherche, q));
+    const dispo = degage => {
+      const cs = cibles.filter(q => !degage || q.tap === 'never');
+      const res = new Set();
+      ['W','U','C'].forEach(c => {
+        const avec = cs.filter(q => q.colors.includes(c));
+        if (avec.length >= SEUIL || avec.some(q => !main.includes(q))) res.add(c);
+      });
+      return [...res];
+    };
+    if (t.recherche.pose === 'fabled') return { avant: dispo(false), ceTour: dispo(false), cond: 'fabled' };
+    return { avant: dispo(false), ceTour: dispo(true), cond: null };
+  });
+}
+function payable(srcs, cost) {
+  // affectation exacte des symboles aux sources (1 mana chacune)
+  const syms = cost.slice().sort((a, b) => (a === '1') - (b === '1'));
+  const pris = new Array(srcs.length).fill(false);
+  const rec = i => {
+    if (i === syms.length) return true;
+    for (let j = 0; j < srcs.length; j++) {
+      if (pris[j] || srcs[j].length === 0 || (syms[i] !== '1' && !srcs[j].includes(syms[i]))) continue;
+      pris[j] = true; if (rec(i + 1)) return true; pris[j] = false;
+    }
+    return false;
+  };
+  return rec(0);
+}
+function bruteFetch(cost, T) {
+  const cartes = [...fdeck, ...Array(FN - fdeck.length).fill(null)];
+  const n = 7 + T - 1;
+  let ok = 0, tot = 0;
+  const choix = [];
+  const rec = (i, reste) => {
+    if (reste === 0) {
+      tot++;
+      const main = choix.map(j => cartes[j]).filter(Boolean);
+      const src = sources(main, T);
+      const k = main.length, A = Math.min(k, T - 1);
+      let bon = false;
+      // A terrains posés avant (sous-ensemble), plus éventuellement un posé ce tour
+      const sub = (d, pris) => {
+        if (bon) return;
+        if (pris.length === A) {
+          const avant = pris.map(x => src[x].avant);
+          if (payable(avant, cost)) { bon = true; return; }
+          for (let x = 0; x < k; x++) {
+            if (pris.includes(x)) continue;
+            if (src[x].cond === 'fabled' && A < 3) continue;
+            if (src[x].ceTour.length && payable([...avant, src[x].ceTour], cost)) { bon = true; return; }
+          }
+          return;
+        }
+        for (let x = d; x < k; x++) sub(x + 1, [...pris, x]);
+      };
+      sub(0, []);
+      if (bon) ok++;
+      return;
+    }
+    for (let j = i; j <= cartes.length - reste; j++) { choix.push(j); rec(j + 1, reste - 1); choix.pop(); }
+  };
+  rec(0, n);
+  return ok / tot;
+}
+ctx.setDeck({ terrains: fdeck, totalLand: fdeck.length }, FN);
+let fetchDiff = 0, fetchViol = 0;
+for (const cost of [['U'], ['U','U'], ['U','W'], ['U','U','W'], ['W','W','U','1'], ['U','U','U'], ['1','1','1','U']]) {
+  const lignes = [];
+  for (const T of [1, 2, 3, 4]) {
+    const [b, pr, h] = ['pessimiste', 'profond', 'optimiste'].map(m => ctx.calculerProbabiliteCout(cost, T, 'play', m).proba);
+    const bf = bruteFetch(cost, T);
+    if (Math.abs(pr - bf) > 1e-9) fetchDiff++;
+    if (b > pr + 1e-9 || pr > h + 1e-9) fetchViol++;
+    lignes.push(`T${T} ${(b*100).toFixed(1)}/${(pr*100).toFixed(1)}/${(h*100).toFixed(1)} brute ${(bf*100).toFixed(1)}`);
+  }
+  console.log(`  ${JSON.stringify(cost).padEnd(22)} ${lignes.join('  ')}`);
+}
+console.log(`Fetchs, cibles dans la bibliothèque : ${fetchDiff} différences avec la force brute, ${fetchViol} violations bas ≤ profond ≤ haut`);
+diff += fetchDiff; viol += fetchViol;
 
 if (viol > 0 || diff > 0) { console.log('\n❌ ÉCHEC'); process.exit(1); } else console.log('\n✅ Tous les tests passent');

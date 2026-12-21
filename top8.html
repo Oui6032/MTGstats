@@ -458,7 +458,9 @@
             const warnings = [];
 
             for (let i = 0; i < lines.length; i++) {
-                const line = lines[i];
+                // Nettoyage des parasites de l'OCR : trait vertical du tableau lu comme | ] [ ¦,
+                // espace avant le %, espaces multiples
+                const line = lines[i].replace(/[|\[\]{}¦]/g, ' ').replace(/(\d)\s+%/g, '$1%').replace(/\s+/g, ' ').trim();
                 if (line.includes('CLASSEMENT') || line.includes('NOM') || line.includes('POINTS') || line.includes('POURCE') || line.includes('MATCH')) continue;
 
                 let match = line.match(/^(\d+)\s+(.+?)\s+(\d+)\s+(\d+-\d+-\d+)\s+([\d,]+)%/);
@@ -856,7 +858,7 @@
         const SEUIL_SAFE = 0.95, SEUIL_OUT = 0.05;
         function statutJoueur(baseRank, bestRank, p) {
             if (baseRank <= 8) return { cls: 'safe', court: '✅ Safe · garanti', long: '✅ Top 8 garanti (même dans le pire cas)' };
-            if (bestRank > 8) return { cls: 'out', court: '❌ Out', long: '❌ Éliminé du Top 8 (même dans le meilleur cas)' };
+            if (bestRank > 8) return { cls: 'out', court: '❌ Out', long: '❌ Pas assez pour le Top 8 (même dans le meilleur cas)' };
             if (p >= SEUIL_SAFE) return { cls: 'safe', court: '✅ Safe', long: '✅ Top 8 quasi certain' };
             if (p < SEUIL_OUT) return { cls: 'out', court: '❌ Out', long: '❌ Top 8 très improbable' };
             return { cls: 'bubble', court: '⚠️ Bulle', long: '⚠️ Dans la bulle (solutions possibles)' };
@@ -1015,7 +1017,7 @@
                     html += `<button class="btn btn-outline" onclick="showAllInAnalysis = false; calculerTous();">Revenir à l'affichage des 16 premiers</button>`;
                 }
 
-                html += `<p class="info-note">Calculé pour un ID (draw). "Safe" = Top 8 dans au moins 95 % des cas ("garanti" = même dans le pire cas). "Bulle" = entre 5 et 95 %. "Out" = moins de 5 %. "% Top 8" = part des scénarios simulés où le joueur finit Top 8 ; entre parenthèses, la fourchette de rang dans 90 % des cas.</p>`;
+                html += `<p class="info-note">Statut si le joueur fait ID. Safe ≥ 95 % (garanti : même dans le pire cas), Bulle 5–95 %, Out &lt; 5 %.</p>`;
                 resultDiv.innerHTML = html;
             } catch (e) {
                 console.error(e);
