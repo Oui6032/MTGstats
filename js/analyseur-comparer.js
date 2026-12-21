@@ -289,13 +289,7 @@ function creerContexte(src) {
     };
 }
 
-function avecContexte(ctx, f) {
-    const sauve = [landProfiles, deckStats, cacheProbaCouleurs, cacheCalculProba, cacheDistMulligan, cacheDistBrute];
-    landProfiles = ctx.landProfiles; deckStats = ctx.deckStats;
-    [cacheProbaCouleurs, cacheCalculProba, cacheDistMulligan, cacheDistBrute] = ctx.caches;
-    try { return f(); }
-    finally { [landProfiles, deckStats, cacheProbaCouleurs, cacheCalculProba, cacheDistMulligan, cacheDistBrute] = sauve; }
-}
+// avecContexte : voir js/analyseur-taches.js
 
 // Coûts distincts des deux listes (union), avec la quantité dans chacune
 function coutsCompares(cdA, cdB) {
@@ -341,7 +335,7 @@ async function calculerComparaison() {
     const A = sourceCote('A'), B = sourceCote('B');
     const vide = !A.totalCartes ? 'A' : !B.totalCartes ? 'B' : null;
     const tableau = document.getElementById('cmpTableau'), reglagesDiv = document.getElementById('cmpReglages');
-    if (vide) { res.innerHTML = `<p class="cmp-help">Charge aussi la liste ${vide} pour voir la comparaison.</p>`; tableau.innerHTML = ''; reglagesDiv.hidden = true; return; }
+    if (vide) { res.innerHTML = `<p class="cmp-help">Charge aussi la liste ${vide} pour voir la comparaison.</p>`; tableau.innerHTML = ''; reglagesDiv.hidden = true; Taches.nouvellePasse(); Taches.finPasse(); masquerChargement(); return; }
     reglagesDiv.hidden = false;
     const ctxA = creerContexte(A), ctxB = creerContexte(B);
 
@@ -378,27 +372,29 @@ async function calculerComparaison() {
     html += `</table></div>`;
     tableau.innerHTML = html;
 
-    // Remplissage progressif, tour par tour ; annulé si une nouvelle comparaison démarre
+    // Les cases partent vers les Workers, tour par tour ; annulé si une nouvelle comparaison démarre
     const cases = [...tableau.querySelectorAll('td.calc-pending')].sort((x, y) => x.dataset.t - y.dataset.t);
-    let pause = performance.now(), fait = 0;
+    const tA = preparerContexte(ctxA), tB = preparerContexte(ctxB);
     const milieu = b => (b.affiche.lo + b.affiche.hi) / 2;
-    for (const td of cases) {
+    let fait = 0;
+    Taches.nouvellePasse();
+    if (cases.length) afficherChargement('Comparaison…', 0);
+    const demandes = cases.map(td => {
         const c = couts[+td.dataset.i], t = +td.dataset.t;
-        const a = milieu(avecContexte(ctxA, () => calculerBornes(c.symbols, t)));
-        const b = milieu(avecContexte(ctxB, () => calculerBornes(c.symbols, t)));
-        td.innerHTML = `${celluleDelta(a, b)}<small>${pct(a)} → ${pct(b)}</small>`;
-        const d = (b - a) * 100;
-        if (Math.abs(d) >= 0.05) td.classList.add(d > 0 ? 'cmp-cell-plus' : 'cmp-cell-moins');
-        td.classList.remove('calc-pending');
-        fait++;
-        if (performance.now() - pause > 40) {
-            afficherChargement(`Comparaison… ${Math.round(fait / cases.length * 100)} %`);
-            await rendreLaMain();
-            if (gen !== generationComparaison) return;
-            pause = performance.now();
-        }
-    }
-    masquerChargement();
+        return Promise.all([calculerBornesAsync(tA, c.symbols, t), calculerBornesAsync(tB, c.symbols, t)]).then(([ra, rb]) => {
+            if (!ra || !rb || gen !== generationComparaison) return;
+            const a = milieu(ra), b = milieu(rb);
+            td.innerHTML = `${celluleDelta(a, b)}<small>${pct(a)} → ${pct(b)}</small>`;
+            const d = (b - a) * 100;
+            if (Math.abs(d) >= 0.05) td.classList.add(d > 0 ? 'cmp-cell-plus' : 'cmp-cell-moins');
+            td.classList.remove('calc-pending');
+            fait++;
+            if (fait < cases.length) afficherChargement('Comparaison…', fait / cases.length);
+            else masquerChargement();
+        });
+    });
+    Taches.finPasse();
+    await Promise.all(demandes);
 }
 
 // Arrivée depuis l'analyseur (bouton « Comparer ↗ ») : la liste est dans l'adresse, en A et en B

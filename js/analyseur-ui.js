@@ -70,15 +70,22 @@ function htmlCost(symbols) {
     return html || '∅';
 }
 
-function afficherChargement(texte) {
+// Indicateur en haut de l'écran ; fraction (0–1, facultative) = barre de progression
+function afficherChargement(texte, fraction) {
     let el = document.getElementById('loadingIndicator');
     if (!el) {
         el = document.createElement('div');
         el.id = 'loadingIndicator';
-        el.style.cssText = 'position:fixed;top:1rem;left:50%;transform:translateX(-50%);background:var(--table-head);color:var(--text);border:1px solid var(--border);padding:0.5rem 1rem;border-radius:6px;z-index:2000;font-size:0.9rem;';
+        el.setAttribute('role', 'status');
+        el.innerHTML = '<span class="chargement-texte"></span><span class="chargement-barre"><span></span></span>';
         document.body.appendChild(el);
     }
-    el.textContent = texte;
+    const avecBarre = typeof fraction === 'number';
+    const pct = avecBarre ? Math.round(fraction * 100) : 0;
+    el.querySelector('.chargement-texte').textContent = avecBarre ? `${texte} ${pct} %` : texte;
+    const barre = el.querySelector('.chargement-barre');
+    barre.hidden = !avecBarre;
+    barre.firstChild.style.width = pct + '%';
     el.style.display = 'block';
 }
 
@@ -512,10 +519,10 @@ function reinitialiserProfils() {
 }
 
 // ===================== CALCULS PROGRESSIFS =====================
-// Le résultat du coût, la courbe et le tableau sont calculés en une seule passe découpée
-// en petites étapes : la page reste réactive, le tableau se remplit au fur et à mesure,
-// et un indicateur « Calcul en cours… » s'affiche si ça dure. Une nouvelle demande
-// (changement de tour, de mode…) annule la passe en cours.
+// Le résultat du coût, la courbe et le tableau sont calculés par des Web Workers
+// (js/analyseur-taches.js) : la page reste réactive, le tableau se remplit au fur et à mesure,
+// avec une barre de progression. Une nouvelle demande (changement de tour, de mode…)
+// abandonne la passe en cours.
 let generationCalcul = 0;
 let timerCalcul = null;
 
@@ -533,9 +540,6 @@ function calculerCout() { planifierCalculs(); }
 function renderChart() { planifierCalculs(); }
 function renderCostTable() { planifierCalculs(); }
 
-// Rend la main au navigateur (affichage + clics) avant de continuer
-const rendreLaMain = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-
 async function lancerCalculs() {
     const gen = ++generationCalcul;
     versionMulliganCalculee = mulliganVersion;
@@ -552,43 +556,47 @@ async function lancerCalculs() {
 
     const cellules = construireTableauCouts();
     const total = (coutCourant ? 8 : 0) + cellules.length;
-    if (total === 0) { masquerChargement(); return; }
+    Taches.nouvellePasse();
+    if (total === 0) { Taches.finPasse(); masquerChargement(); return; }
 
+    // Les calculs partent tous vers les Workers ; chaque résultat s'affiche dès qu'il arrive.
+    const ctx = preparerContexte({ landProfiles, deckStats, caches: [cacheProbaCouleurs, cacheCalculProba, cacheDistMulligan, cacheDistBrute] });
     let fait = 0;
-    afficherChargement('Calcul en cours… 0 %');
-    await rendreLaMain();
-    if (gen !== generationCalcul) return;
-    let dernierePause = performance.now();
-
-    // Après chaque case : on rend la main toutes les ~40 ms. false = passe annulée.
-    const avancer = async () => {
+    const progres = () => {
         fait++;
-        if (performance.now() - dernierePause < 40) return true;
-        afficherChargement(`Calcul en cours… ${Math.round(fait / total * 100)} %`);
-        await rendreLaMain();
-        dernierePause = performance.now();
-        return gen === generationCalcul;
+        if (fait < total) afficherChargement('Calcul en cours…', fait / total);
+        else masquerChargement();
     };
+    afficherChargement('Calcul en cours…', 0);
+    const demandes = [];
 
     if (coutCourant) {
         const res = {};
         const ordre = [currentTurn, 1, 2, 3, 4, 5, 6, 7, 8].filter((t, i, a) => a.indexOf(t) === i);
-        for (const t of ordre) {
-            res[t] = calculerBornes(coutCourant, t);
-            if (t === currentTurn) afficherResultatCout(res[t]);
-            if (!(await avancer())) return;
-        }
-        dessinerCourbe([1, 2, 3, 4, 5, 6, 7, 8].map(t => ({ t, ...res[t].affiche })));
+        const courbe = Promise.all(ordre.map(t => calculerBornesAsync(ctx, coutCourant, t).then(b => {
+            if (!b || gen !== generationCalcul) return;
+            res[t] = b;
+            if (t === currentTurn) afficherResultatCout(b);
+            progres();
+        }))).then(() => {
+            if (gen !== generationCalcul || Object.keys(res).length < 8) return;
+            dessinerCourbe([1, 2, 3, 4, 5, 6, 7, 8].map(t => ({ t, ...res[t].affiche })));
+        });
+        demandes.push(courbe);
     }
 
     for (const c of cellules) {
-        const b = calculerBornes(c.symbols, c.t).affiche;
-        c.td.textContent = formaterPlage(b.lo, b.hi, '');
-        if (b.hi - b.lo >= 0.0005) c.td.classList.add('plage');
-        c.td.classList.remove('calc-pending');
-        if (!(await avancer())) return;
+        demandes.push(calculerBornesAsync(ctx, c.symbols, c.t).then(r => {
+            if (!r || gen !== generationCalcul) return;
+            const b = r.affiche;
+            c.td.textContent = formaterPlage(b.lo, b.hi, '');
+            if (b.hi - b.lo >= 0.0005) c.td.classList.add('plage');
+            c.td.classList.remove('calc-pending');
+            progres();
+        }));
     }
-    masquerChargement();
+    Taches.finPasse();
+    await Promise.all(demandes);
 }
 
 // Mode simple : borne basse (pessimiste) et borne haute (optimiste).
@@ -602,9 +610,7 @@ function calculerBornes(cost, t) {
         bas = calculerProbabiliteCout(cost, t, currentRole, 'pessimiste');
         haut = calculerProbabiliteCout(cost, t, currentRole, 'optimiste');
     }
-    const cond = { lo: bas.probaCond, hi: haut.probaCond };
-    const inter = { lo: bas.proba, hi: haut.proba };
-    return probaMode === 'conditionnelle' ? { affiche: cond, autre: inter } : { affiche: inter, autre: cond };
+    return bornesDepuis(bas, haut);
 }
 
 function formaterPlage(lo, hi, suffixe) {

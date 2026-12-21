@@ -123,7 +123,10 @@ body.dark .ms-s { color: #a9cce3 !important; }
 .tabs button.active { color: var(--text); border-bottom-color: var(--btn-primary); font-weight: bold; }
 .tabs:not([hidden]) ~ #result, .tabs:not([hidden]) ~ #colorAnalysis { margin-top: 1rem; }
 .cost-table td.plage { white-space: nowrap; font-size: 0.85em; }
-#loadingIndicator { animation: apparaitre 0.15s ease 0.25s both; }
+#loadingIndicator { position: fixed; top: 1rem; left: 50%; transform: translateX(-50%); background: var(--table-head); color: var(--text); border: 1px solid var(--border); padding: 0.5rem 1rem; border-radius: 6px; z-index: 2000; font-size: 0.9rem; min-width: 13rem; animation: apparaitre 0.15s ease 0.25s both; }
+#loadingIndicator .chargement-barre { display: block; height: 4px; margin-top: 0.4rem; background: var(--border); border-radius: 2px; overflow: hidden; }
+#loadingIndicator .chargement-barre[hidden] { display: none; }
+#loadingIndicator .chargement-barre > span { display: block; height: 100%; width: 0; background: var(--btn-primary); transition: width 0.15s ease; }
 #loadingIndicator::before { content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.5em; vertical-align: -0.1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: tourner 0.8s linear infinite; }
 @keyframes apparaitre { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tourner { to { transform: rotate(360deg); } }
