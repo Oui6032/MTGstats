@@ -42,6 +42,7 @@
         <a href="#top8">Top 8</a>
         <a href="#donnees">Tes données</a>
         <a href="#verification">Vérification</a>
+        <a href="#mentions-legales">Mentions légales</a>
     </nav>
 
     <h2 id="principes">Principes communs</h2>
@@ -97,7 +98,7 @@
         <li><strong>Services extérieurs</strong> : l'analyseur envoie les <em>noms des cartes</em> à <a href="https://scryfall.com/docs/api" target="_blank" rel="noopener">Scryfall</a> pour lire leur texte. Avec un lien Moxfield, l'identifiant du deck passe par un petit relais qui interroge Moxfield. La page charge aussi les symboles de mana (police <em>Mana</em>) depuis jsDelivr.</li>
         <li><strong>Dans ton navigateur</strong> : le thème clair/sombre, ainsi que la dernière decklist et quelques réglages de l'analyseur, sont gardés en mémoire locale (bouton <em>Réinitialiser la sauvegarde</em> pour les effacer). Les cartes déjà téléchargées depuis Scryfall sont gardées le temps de l'onglet, puis effacées à sa fermeture.</li>
         <li><strong>Lien de partage</strong> : la decklist et les réglages sont rangés dans le lien lui-même (après le <code>#</code>). Cette partie du lien n'est pas envoyée au serveur qui héberge la page. En revanche, la personne à qui tu envoies le lien voit ton deck.</li>
-        <li>Le Top 8 n'enregistre rien : un classement importé disparaît quand tu fermes la page.</li>
+        <li>Le Top 8 n'enregistre rien : un classement importé disparaît quand tu fermes la page. Pour le scan d'une capture d'écran, la page télécharge l'outil de lecture de texte (<em>Tesseract</em>) depuis jsDelivr, mais l'image est lue dans ton navigateur et n'est envoyée nulle part.</li>
     </ul>
 
     <h2 id="verification">Comment les calculs sont vérifiés</h2>
@@ -106,6 +107,14 @@
         <li><code>calculs.test.js</code> (analyseur) : les calculs rapides sont comparés à une énumération brute de toutes les mains, et le test vérifie que Profond est toujours dans la fourchette Simple sur de vrais decks ;</li>
         <li><code>outils.test.js</code> (hypergéométrique et Sphinx) : valeurs connues et comparaison avec des simulations au hasard ;</li>
         <li><code>top8.simulation.js</code> : des tournois suisses simulés, pour mesurer combien de verdicts « Safe » se trompent.</li>
+    </ul>
+
+    <h2 id="mentions-legales">Mentions légales</h2>
+    <ul>
+        <li><strong>Éditeur</strong> : MTGStats est un site personnel et non commercial, publié par un particulier qui a choisi de rester anonyme, comme le permet l'article 6, III, 2 de la loi n° 2004-575 du 21 juin 2004 (LCEN). Pour le contacter : <a href="https://github.com/Oui6032/MTGstats/issues" target="_blank" rel="noopener">GitHub</a>.</li>
+        <li><strong>Hébergeur</strong> : GitHub, Inc. (service GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis. Téléphone : +1 877 448 4820.</li>
+        <li><strong>Code</strong> : publié sous <a href="https://github.com/Oui6032/MTGstats/blob/main/LICENSE" target="_blank" rel="noopener">licence MIT</a>.</li>
+        <li><strong>Magic: The Gathering</strong> : MTGStats is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</li>
     </ul>
 
     <footer>

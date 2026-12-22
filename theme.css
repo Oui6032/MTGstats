@@ -49,3 +49,4 @@ body.dark .error { color: #ff6b6b; }
 /* Mention Fan Content Policy (ajoutée par theme.js en bas de chaque page) */
 .mention-wizards { margin: 2rem auto 1rem; max-width: 700px; font-size: 0.75rem; line-height: 1.4; color: #888; text-align: center; }
 body.dark .mention-wizards { color: #999; }
+.mention-wizards a { color: inherit; text-decoration: underline; }

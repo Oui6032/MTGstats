@@ -26,7 +26,11 @@
     mention.className = 'mention-wizards';
     mention.textContent = 'MTGStats is unofficial Fan Content permitted under the Fan Content Policy. '
         + 'Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. '
-        + '©Wizards of the Coast LLC.';
+        + '©Wizards of the Coast LLC. ';
+    const lienMentions = document.createElement('a');
+    lienMentions.href = 'apropos.html#mentions-legales';
+    lienMentions.textContent = 'Mentions légales';
+    mention.appendChild(lienMentions);
     const placer = () => {
         (document.querySelector('.site-header') || document.body).appendChild(btn);
         document.body.appendChild(mention);
