@@ -1,6 +1,7 @@
 // Thème clair / sombre commun à toutes les pages MTGStats (sombre par défaut).
 // À charger en tout premier dans <body> : <body class="dark"><script src="theme.js"></script>
 // Le bouton se place dans <header class="site-header"> (sinon en haut à droite de l'écran).
+// Ajoute aussi en bas de page la mention légale de Wizards (Fan Content Policy).
 // Le choix est mémorisé une fois pour tout le site (clé localStorage 'mtgstats_theme').
 (function () {
     const CLE = 'mtgstats_theme';
@@ -20,7 +21,16 @@
         majLibelle();
     });
     majLibelle();
-    const placer = () => (document.querySelector('.site-header') || document.body).appendChild(btn);
+    // Mention exigée par la Fan Content Policy de Wizards of the Coast, en bas de chaque page.
+    const mention = document.createElement('p');
+    mention.className = 'mention-wizards';
+    mention.textContent = 'MTGStats is unofficial Fan Content permitted under the Fan Content Policy. '
+        + 'Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. '
+        + '©Wizards of the Coast LLC.';
+    const placer = () => {
+        (document.querySelector('.site-header') || document.body).appendChild(btn);
+        document.body.appendChild(mention);
+    };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', placer);
     else placer();
 })();

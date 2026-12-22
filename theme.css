@@ -45,3 +45,7 @@ body.dark a.card p, body.dark footer { color: #999; }
 body.dark .guide-box summary, body.dark .intro a, body.dark footer a,
 body.dark .verification, body.dark .big-number-secondary { color: #58a6ff; }
 body.dark .error { color: #ff6b6b; }
+
+/* Mention Fan Content Policy (ajoutée par theme.js en bas de chaque page) */
+.mention-wizards { margin: 2rem auto 1rem; max-width: 700px; font-size: 0.75rem; line-height: 1.4; color: #888; text-align: center; }
+body.dark .mention-wizards { color: #999; }
